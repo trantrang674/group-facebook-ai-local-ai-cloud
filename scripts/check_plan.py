@@ -119,8 +119,14 @@ def main():
                     warn.append(f"{tag}: products.md đã có sản phẩm nhưng slot chưa chọn product_ref")
             elif pr not in codes:
                 err.append(f"{tag}: product_ref '{pr}' không có trong brand/products.md")
-            if not s.get("pair_with"):
-                warn.append(f"{tag}: chưa ghép với bài thông tin cùng ngày ('pair_with')")
+            ref = s.get("topic_ref")
+            if ref:  # bài AI Local: phần thông tin mở đầu lấy từ chủ đề trong kho
+                n_topics, idx = topic_count(ref)
+                if n_topics is None or idx is None or not 1 <= idx <= n_topics:
+                    err.append(f"{tag}: topic_ref '{ref}' không trỏ tới chủ đề có thật")
+                refs[ref] += 1
+            elif not s.get("pair_with"):
+                warn.append(f"{tag}: chưa có phần thông tin AI Local ('topic_ref') hay bài ghép cùng ngày ('pair_with')")
 
     for day, n in per_day.items():
         if len(n) > 2:
