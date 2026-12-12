@@ -22,7 +22,7 @@ from dotenv import load_dotenv
 ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-UA = {"User-Agent": "tnc-group-agent/0.1"}
+UA = {"User-Agent": "tnc-fanpage-agent/0.1"}
 TIMEOUT = 20
 socket.setdefaulttimeout(TIMEOUT)  # feedparser không có timeout riêng
 VN = dt.timezone(dt.timedelta(hours=7))

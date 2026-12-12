@@ -30,7 +30,7 @@ except ImportError:
 CONF = ROOT / "config" / "youtube_channels.txt"
 KEYWORDS = ROOT / "config" / "relevance_keywords.txt"
 CACHE = ROOT / "data" / "youtube_channels_cache.json"
-UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) tnc-group-agent/0.1", "Accept-Language": "vi,en;q=0.8"}
+UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) tnc-fanpage-agent/0.1", "Accept-Language": "vi,en;q=0.8"}
 COOKIES = {"CONSENT": "YES+1", "SOCS": "CAI"}
 TIMEOUT = 20
 VN = dt.timezone(dt.timedelta(hours=7))

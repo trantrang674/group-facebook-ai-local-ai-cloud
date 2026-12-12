@@ -1,4 +1,4 @@
-# Brand Brain (MẪU): Tên group của bạn
+# Brand Brain (MẪU): Tên fanpage của bạn
 
 > Sao chép file này thành `brand/brand-brain.md` rồi điền. File thật được `.gitignore` chặn, không đưa lên GitHub.
 > Mọi agent đọc `brand/brand-brain.md` đầu tiên.

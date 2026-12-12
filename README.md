@@ -1,4 +1,4 @@
-# tnc-group-agent
+# tnc-fanpage-agent
 
 Agent soạn nội dung "Khai phá AI Local & AI Cloud" cho fanpage Thành Nhân TNC bằng Claude Code. Agent soạn, bạn duyệt qua Telegram, bạn tự đăng tay lên fanpage. Số liệu fanpage được lấy tự động qua Meta Graph API (chỉ đọc).
 

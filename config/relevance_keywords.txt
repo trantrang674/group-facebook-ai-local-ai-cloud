@@ -1,4 +1,4 @@
-# Từ khóa dùng để chấm độ phù hợp của video với chủ đề group (không phân biệt hoa thường, bỏ dấu tiếng Việt).
+# Từ khóa dùng để chấm độ phù hợp của video với chủ đề fanpage (không phân biệt hoa thường, bỏ dấu tiếng Việt).
 # Mỗi dòng một từ/cụm từ. Video có càng nhiều từ khóa trong tiêu đề + mô tả thì càng được ưu tiên lấy transcript.
 ai
 llm
