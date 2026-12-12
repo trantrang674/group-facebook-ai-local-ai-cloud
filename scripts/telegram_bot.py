@@ -1,7 +1,8 @@
 """Bot Telegram duyệt bài.
   python scripts/telegram_bot.py send        # gửi các nháp trong pending kèm nút
   python scripts/telegram_bot.py poll        # chạy liên tục, nhận bấm nút / phản hồi sửa
-  python scripts/telegram_bot.py notify "tin" # gửi một tin nhắn thường
+  python scripts/telegram_bot.py notify "tin" # gửi một tin nhắn thường (kèm link dashboard)
+  python scripts/telegram_bot.py notify-weekly  # gửi tin báo tuần theo mẫu (weekly-summary: chỉ in thử)
 Nút: Duyệt -> approved, Bỏ -> rejected, Sửa -> bạn trả lời tin nhắn bằng yêu cầu sửa, lưu vào feedback.
 Đã đăng xong: gõ /posted <id> <link bài trên fanpage> để chuyển sang posted (link giúp khớp số liệu tự động).
 Chỉ chấp nhận chat có id trong TELEGRAM_CHAT_ID.
@@ -26,6 +27,46 @@ for d in ("pending", "approved", "rejected", "posted", "sent"):
 FEEDBACK = ROOT / "data" / "feedback.jsonl"
 OFFSET = ROOT / "data" / ".tg_offset"
 WAIT = ROOT / "data" / ".tg_waiting"
+# Link dashboard gắn cuối mọi tin "notify". Đổi được qua DASHBOARD_URL trong .env.
+DASHBOARD_URL = os.environ.get("DASHBOARD_URL", "https://trantrang674.github.io/group-facebook-ai-local-ai-cloud/")
+DASHBOARD_FOOTER = f"\n👉 Dashboard: {DASHBOARD_URL}\n👉 Trên máy chính: http://127.0.0.1:8765"
+
+
+def weekly_summary():
+    """Tin báo sau /weekly, lấy số liệu từ data/weekly/<tuần mới nhất>/_window.json và data/plans/."""
+    from datetime import date, datetime, timedelta
+    import subprocess
+    dm = lambda s: f"{s[8:10]}/{s[5:7]}"  # 'YYYY-MM-DD' -> 'dd/mm'
+    weeks = sorted(p for p in (ROOT / "data" / "weekly").glob("????-??-??") if p.is_dir())
+    if not weeks:
+        return "⚠️ Không tìm thấy dữ liệu tuần trong data/weekly/."
+    monday = weeks[-1].name
+    win_path = weeks[-1] / "_window.json"
+    win = json.loads(win_path.read_text(encoding="utf-8")) if win_path.exists() else {}
+    start = win.get("start", monday)
+    end = win.get("end") or str(date.fromisoformat(monday) + timedelta(days=6))
+    notes = []
+    if (date.fromisoformat(end) - date.fromisoformat(start)).days < 6:
+        notes.append("cửa sổ rút ngắn")
+    run_day = datetime.fromisoformat(win["collected_at"]).date() if win.get("collected_at") else date.today()
+    if run_day.weekday() != 0:  # không phải thứ Hai theo lịch -> chạy tay
+        notes.append(f"chạy tay {run_day:%d/%m}")
+    report_ok = (ROOT / "reports" / "weekly" / f"{monday}.md").exists()
+    line1 = (f"💥 Đã xong báo cáo tuần {dm(start)} - {dm(end)}" if report_ok
+             else f"⚠️ Chưa có báo cáo tuần {dm(start)} - {dm(end)}")
+    line1 += (f" ({', '.join(notes)})." if notes else ".")
+    new_monday = str(date.fromisoformat(monday) + timedelta(days=7))
+    plan = ROOT / "data" / "plans" / f"{new_monday}.json"
+    if plan.exists():
+        n = len(json.loads(plan.read_text(encoding="utf-8")).get("slots", []))
+        chk = subprocess.run([sys.executable, str(ROOT / "scripts" / "check_plan.py"), str(plan)],
+                             capture_output=True, text=True, encoding="utf-8", errors="replace")
+        ok = chk.returncode == 0 and "KHÔNG ĐẠT" not in chk.stdout
+        line2 = (f"📊 Lập xong kế hoạch tuần {dm(new_monday)} ({n} bài)" if ok
+                 else f"⚠️ Kế hoạch tuần {dm(new_monday)} ({n} bài) CHƯA ĐẠT kiểm tra, xem check_plan.py")
+    else:
+        line2 = f"⚠️ Chưa có kế hoạch tuần {dm(new_monday)}"
+    return f"{line1}\n{line2}"
 
 
 def call(method, **kw):
@@ -151,7 +192,14 @@ if __name__ == "__main__":
         send()
     elif cmd == "poll":
         poll()
+    elif cmd == "weekly-summary":  # chỉ in ra, không gửi (để xem trước)
+        sys.stdout.reconfigure(encoding="utf-8")
+        print(weekly_summary() + DASHBOARD_FOOTER)
+    elif cmd == "notify-weekly":
+        call("sendMessage", chat_id=CHAT, text=weekly_summary() + DASHBOARD_FOOTER,
+             disable_web_page_preview=True)
     elif cmd == "notify":
-        call("sendMessage", chat_id=CHAT, text=" ".join(sys.argv[2:])[:4000])
+        call("sendMessage", chat_id=CHAT, text=(" ".join(sys.argv[2:])[:3800] + "\n" + DASHBOARD_FOOTER),
+             disable_web_page_preview=True)
     else:
         print(__doc__)

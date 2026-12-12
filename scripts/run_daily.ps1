@@ -30,6 +30,7 @@ try {
     # đồng bộ lên Supabase để nhân viên thấy ngay (lỗi đồng bộ không làm hỏng cả quy trình)
     try { python scripts\sync_supabase.py both *>> $log } catch { }
     if ($Mode -eq "daily") { python scripts\telegram_bot.py send *>> $log }
+    elseif ($Mode -eq "weekly") { python scripts\telegram_bot.py notify-weekly *>> $log }
     else { python scripts\telegram_bot.py notify "Đã chạy xong /$Mode. Xem reports/ và dashboard." *>> $log }
 }
 catch {
