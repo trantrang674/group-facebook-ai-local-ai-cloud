@@ -6,7 +6,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<title>Group Dashboard</title>
+<title>Fanpage Dashboard</title>
 <link rel="icon" href="logo.jpg">
 <style>
 :root{--font:"Plus Jakarta Sans",system-ui,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace;--bg1:#eaf1ff;--bg2:#fbfdff;--card:#fff;--tx:#0f1b3d;--mut:#5b6b8c;--ln:#e1e8f5;--ac:#1f56e0;--acs:#e6eeff;--ok:#12915a;--oks:#e0f6ec;--wn:#b85f00;--wns:#fff1dc;--bad:#c62a35;--bads:#fde8ea;
@@ -196,13 +196,13 @@ code,.md code{font-size:.88em}
 <body>
 <div class="app">
   <aside class="side">
-    <div class="brand"><div class="logo"><img src="logo.jpg" alt="Logo"></div><div><b>AI LOCAL &amp; CLOUD</b><span>Điều phối nội dung group Facebook</span></div></div>
+    <div class="brand"><div class="logo"><img src="logo.jpg" alt="Logo"></div><div><b>AI LOCAL &amp; CLOUD</b><span>Điều phối nội dung fanpage Facebook</span></div></div>
     <nav class="nav" id="nav"></nav>
     <div class="grow"></div>
     <div class="sidecard" id="sidecard"></div>
   </aside>
   <div class="main">
-    <div class="top"><div class="tt"><b>Group Facebook: Khai phá AI Local &amp; AI Cloud</b><span>Nghiên cứu, lập kế hoạch và duyệt bài hằng tuần</span></div><div class="right" id="topright"></div></div>
+    <div class="top"><div class="tt"><b>Fanpage Thành Nhân TNC: Khai phá AI Local &amp; AI Cloud</b><span>Nghiên cứu, lập kế hoạch và duyệt bài hằng tuần</span></div><div class="right" id="topright"></div></div>
     <main class="content" id="view"></main>
   </div>
 </div>
@@ -336,7 +336,7 @@ function home(){
    h("div",{class:"top2"},[h("span",{class:"sic"},ico(s.ic)),h("span",{class:"n"},s.n)]),h("div",{class:"l"},s.l),h("div",{},tag(s.own[0],s.own[1]))])}));
  var b;
  if(pn>0)b={c:"",ic:"bell",t:pn+" bài đang chờ bạn duyệt",s:"Caption và prompt ảnh đã qua QA. Bấm để xem, sửa và duyệt.",btn:["Xử lý ngay →",function(){qfilter="open";qdate="all";qweek=null;setTab("queue")}]};
- else if(an>0)b={c:"blue",ic:"send",t:an+" bài đã duyệt, chờ bạn đăng",s:"Copy caption, đăng vào group rồi đánh dấu đã đăng (có thể dán link bài).",btn:["Mở danh sách →",function(){qfilter="approved";qdate="all";qweek=null;setTab("queue")}]};
+ else if(an>0)b={c:"blue",ic:"send",t:an+" bài đã duyệt, chờ bạn đăng",s:"Copy caption, đăng lên fanpage rồi đánh dấu đã đăng (dán link bài để khớp số liệu).",btn:["Mở danh sách →",function(){qfilter="approved";qdate="all";qweek=null;setTab("queue")}]};
  else if(!scanned)b={c:"blue",ic:"scan",t:"Chưa quét dữ liệu tuần "+ddmm(expect)+" → "+ddmm(addDays(expect,6)),s:"Quét các nguồn tin của tuần trước (thường làm sáng thứ Hai).",btn:["Quét ngay",function(){runJob("collect")},busy]};
  else if(!weekSlots.length)b={c:"blue",ic:"cal",t:"Chưa có kế hoạch cho các ngày sắp tới",s:"Chạy /weekly để chọn chủ đề và lập lịch 1–2 bài mỗi ngày.",btn:["Chạy /weekly",function(){runJob("weekly")},busy||noC]};
  else if(todayLeft.length)b={c:"blue",ic:"edit",t:"Hôm nay còn "+todayLeft.length+" slot chưa soạn",s:"Chạy /daily để viết caption và prompt ảnh cho hôm nay.",btn:["Chạy /daily",function(){runJob("daily")},busy||noC]};
@@ -347,9 +347,11 @@ function home(){
   busy?h("div",{class:"card",style:"margin-bottom:14px"},"Đang chạy: "+S.job.name+" … xem tiến trình ở tab CÀI ĐẶT."):null,
   banner,cards,progressTable(),
   S.feedback.length?h("div",{class:"card",style:"margin-top:16px"},[h("h3",{},"Phản hồi gần đây của bạn (agent đọc khi soạn)"),h("ul",{},S.feedback.map(function(f){return h("li",{},f.id+": "+f.feedback)}))]):null])}
+/* bộ lọc thời gian mặc định của mọi trang: tuần hiện tại nếu có dữ liệu, không thì tuần mới nhất có dữ liệu */
+function latestWeek(weeks){var cw=monday(today());if(weeks.indexOf(cw)>=0)return cw;return weeks.length?weeks.slice().sort()[weeks.length-1]:"all"}
 function progressTable(){
  var td=today(),all=rows(),weeks=[];all.forEach(function(r){var m=monday(r.date);if(weeks.indexOf(m)<0)weeks.push(m)});weeks.sort();
- var cm=monday(td);if(rweek===null)rweek=weeks.indexOf(cm)>=0?cm:"all";
+ if(rweek===null||(rweek!=="all"&&weeks.indexOf(rweek)<0))rweek=latestWeek(weeks);
  var list=all.filter(function(r){
   if(rweek!=="all"&&monday(r.date)!==rweek)return false;if(rpillar!=="all"&&r.pillar!==rpillar)return false;
   if(rquery){var t=topicOf(r.slot||{}),q=rquery.toLowerCase();if(((t&&t.title)||"").toLowerCase().indexOf(q)<0&&((r.slot&&r.slot.angle)||"").toLowerCase().indexOf(q)<0&&((r.draft&&r.draft.caption)||"").toLowerCase().indexOf(q)<0)return false}return true});
@@ -398,8 +400,8 @@ function queue(){
  var filters=[["open","Cần xử lý"],["approved","Đã duyệt"],["posted","Đã đăng"],["rejected","Đã bỏ"],["all","Tất cả"]];
  var inF=function(d){return qfilter==="all"||(qfilter==="open"?(d._folder==="pending"||d._folder==="sent"):d._folder===qfilter)};
  var base=S.drafts.filter(inF),weeks=[];base.forEach(function(d){var m=monday(d.date);if(weeks.indexOf(m)<0)weeks.push(m)});weeks.sort();
- /* bộ lọc tuần: mặc định tuần hiện tại nếu có bài, không thì tất cả */
- if(qweek===null||(qweek!=="all"&&weeks.indexOf(qweek)<0)){var cw=monday(today());qweek=weeks.indexOf(cw)>=0?cw:"all"}
+ /* bộ lọc tuần: mặc định tuần mới nhất (xem latestWeek) */
+ if(qweek===null||(qweek!=="all"&&weeks.indexOf(qweek)<0))qweek=latestWeek(weeks);
  var inW=base.filter(function(d){return qweek==="all"||monday(d.date)===qweek}),dates=[];
  inW.forEach(function(d){if(dates.indexOf(d.date)<0)dates.push(d.date)});dates.sort();
  if(qdate!=="all"&&dates.indexOf(qdate)<0)qdate="all";
@@ -407,7 +409,7 @@ function queue(){
  var out=[],last=null;
  list.forEach(function(d){if(d.date!==last){last=d.date;out.push(h("div",{class:"dayh"},[DOW[d2(d.date).getDay()]+" · "+ddmmyyyy(d.date),tag(list.filter(function(x){return x.date===d.date}).length+" bài","t-ac")]))}out.push(draftCard(d))});
  var wsel=h("select",{class:"f",onchange:function(e){qweek=e.target.value;qdate="all";render()}},[h("option",{value:"all",selected:qweek==="all"?"selected":false},"Tất cả các tuần")].concat(weeks.map(function(w){return h("option",{value:w,selected:qweek===w?"selected":false},"Tuần "+ddmmyyyy(w)+" → "+ddmmyyyy(addDays(w,6))+(w===monday(today())?" · hiện tại":""))})));
- return h("div",{},[pageHead("DUYỆT BÀI","Chọn phương án, sửa caption trực tiếp, duyệt rồi tự đăng vào group"),
+ return h("div",{},[pageHead("DUYỆT BÀI","Chọn phương án, sửa caption trực tiếp, duyệt rồi tự đăng lên fanpage"),
   h("div",{class:"grid"},[
    h("div",{class:"row"},[wsel].concat(filters.map(function(f){return h("button",{class:"b"+(qfilter===f[0]?" on":""),onclick:function(){qfilter=f[0];qdate="all";qweek=null;render()}},f[1]+(f[0]==="all"?"":" ("+(f[0]==="open"?pendingN():cnt(f[0]))+")"))}))),
    dates.length>1?h("div",{class:"fchips"},[h("button",{class:"b sm"+(qdate==="all"?" on":""),onclick:function(){qdate="all";render()}},"Mọi ngày")].concat(dates.map(function(x){
@@ -453,7 +455,7 @@ function plan(){
  var dates=all.map(function(s){return s.date}).sort(),from=monday(dates[0]),to=addDays(monday(dates[dates.length-1]),6),td=today(),weeks=[];
  for(var w=from;w<=to;w=addDays(w,7))weeks.push(w);
  /* bộ lọc tuần: mặc định tuần hiện tại; nếu tuần hiện tại không có trong kế hoạch thì lấy tuần gần nhất */
- if(pweek===null||(pweek!=="all"&&weeks.indexOf(pweek)<0)){var cw=monday(td);pweek=weeks.indexOf(cw)>=0?cw:(cw<from?from:weeks[weeks.length-1])}
+ if(pweek===null||(pweek!=="all"&&weeks.indexOf(pweek)<0))pweek=latestWeek(weeks);
  var shown=pweek==="all"?weeks:[pweek];
  var blocks=shown.map(function(w){
   var cols=[];for(var i=0;i<7;i++){var day=addDays(w,i),ss=all.filter(function(s){return s.date===day}).sort(function(a,b){return a.slot.localeCompare(b.slot)});
@@ -493,7 +495,7 @@ function topics(){
  var files=(S.topics_all&&S.topics_all.length?S.topics_all:(S.topics.file?[{file:S.topics.file,items:S.topics.items}]:[])).slice().sort(function(a,b){return b.file.localeCompare(a.file)});
  if(!files.length)return h("div",{},[pageHead("CHỦ ĐỀ","Kho chủ đề tối đa 20 mục do /weekly chọn"),h("div",{class:"card empty"},"Chưa có chủ đề. Chạy /weekly (sáng thứ Hai).")]);
  var fbs=files.map(function(f){return f.file.replace(/\.json$/,"")});
- if(tweek===null||fbs.indexOf(tweek)<0){var cw=monday(today());tweek=fbs.indexOf(cw)>=0?cw:(fbs.indexOf(addDays(cw,-7))>=0?addDays(cw,-7):fbs[0])}  /* mặc định: tuần hiện tại, nếu chưa có thì tuần vừa quét */
+ if(tweek===null||fbs.indexOf(tweek)<0)tweek=latestWeek(fbs);  /* mặc định: tuần hiện tại, nếu chưa có thì tuần mới nhất */
  var cur=files[fbs.indexOf(tweek)],it=cur.items||[];
  var used=usedMap(),fbase=tweek;
  var wsel=h("select",{class:"f",onchange:function(e){tweek=e.target.value;render()}},fbs.map(function(w){return h("option",{value:w,selected:tweek===w?"selected":false},"Tuần "+ddmm(w)+" → "+ddmm(addDays(w,6))+(w===monday(today())?" · hiện tại":""))}));

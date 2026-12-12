@@ -41,7 +41,7 @@ def must_replace(text, old, new, label):
 def main():
     html = SRC.read_text(encoding="utf-8")
     layer = LAYER.read_text(encoding="utf-8")
-    html = must_replace(html, "<title>Group Dashboard</title>",
+    html = must_replace(html, "<title>Fanpage Dashboard</title>",
                         '<title>CONTENT AI GROUP FB</title>\n<meta name="description" content="CONTENT AI GROUP FB - hệ thống nội bộ điều phối nội dung group Facebook. Vui lòng đăng nhập để tiếp tục.">\n<meta property="og:title" content="CONTENT AI GROUP FB">\n<meta name="robots" content="noindex,nofollow">', "title")
     html = must_replace(html, "</style>",
                         GATE_CSS + "\n</style>", "style")

@@ -1,0 +1,16 @@
+# Chỉ số Meta Graph API mà scripts/collect_metrics.py đọc. Mỗi dòng: "post: <tên>" hoặc "page: <tên>".
+# Meta thường đổi/bỏ chỉ số. Chỉ số nào bị từ chối sẽ được ghi trong data/metrics/_last_run.json
+# (mục unsupported_*); khi đó xóa dòng đó hoặc thay bằng chỉ số mới trong tài liệu Meta.
+# Kiểm tra 2026-12-12: post_impressions*, page_impressions_unique đã bị Meta bỏ;
+# post_total_media_view_unique luôn trả 0 nên không dùng. Cấp bài chỉ còn lượt xem (post_media_view), không có reach.
+
+post: post_media_view
+post: post_clicks
+post: post_reactions_by_type_total
+
+page: page_total_media_view_unique
+page: page_media_view
+page: page_post_engagements
+page: page_daily_follows_unique
+page: page_daily_unfollows_unique
+page: page_follows

@@ -2,7 +2,7 @@
 giờ Việt Nam), rồi lấy transcript cho TOP N video đáng làm nội dung nhất.
 
 Cách lấy danh sách video (tự chọn):
-  1) YouTube Data API chính thức nếu có YOUTUBE_API_KEY (miễn phí; quét 6 kênh tốn khoảng 10-20 đơn vị/tuần).
+  1) YouTube Data API chính thức nếu có YOUTUBE_API_KEY (miễn phí; quét 7 kênh tốn khoảng 10-20 đơn vị/tuần).
      Shorts nhận diện theo thời lượng <= 180 giây.
   2) RSS công khai của YouTube nếu không có khóa (có thể bị 404 ở một số mạng).
 Chọn video lấy transcript (mặc định 10/tuần, đặt YT_TRANSCRIPTS_PER_WEEK để đổi):

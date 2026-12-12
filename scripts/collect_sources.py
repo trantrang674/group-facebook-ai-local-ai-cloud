@@ -9,6 +9,7 @@ Mỗi nguồn độc lập: một nguồn lỗi không làm hỏng các nguồn 
 """
 import datetime as dt
 import json
+import os
 import socket
 import sys
 import time
@@ -28,11 +29,14 @@ VN = dt.timezone(dt.timedelta(hours=7))
 
 RSS_FEEDS = {
     "hf_blog": "https://huggingface.co/blog/feed.xml",
-    "ollama_releases": "https://github.com/ollama/ollama/releases.atom",
-    "llamacpp_releases": "https://github.com/ggml-org/llama.cpp/releases.atom",
-    "lmstudio_blog": "https://lmstudio.ai/blog/rss.xml",
+    "lmstudio_blog": "https://lmstudio.ai/rss.xml",  # /blog/rss.xml trả 404 từ 12/2026
     "the_verge_ai": "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml",
     "tomshardware": "https://www.tomshardware.com/feeds/all",
+}
+# Feed .atom của GitHub chỉ có 10 bản mới nhất (llama.cpp ra hàng chục bản/tuần) nên dùng API có phân trang.
+GITHUB_RELEASES = {
+    "ollama_releases": "ollama/ollama",
+    "llamacpp_releases": "ggml-org/llama.cpp",
 }
 DOWN = ["Hai", "Ba", "Tư", "Năm", "Sáu", "Bảy", "Chủ nhật"]
 
@@ -81,14 +85,64 @@ def safe(name, fn):
     return run
 
 
+def _vn_date(ts_struct):
+    return dt.datetime.fromtimestamp(time.mktime(ts_struct), dt.timezone.utc).astimezone(VN).date()
+
+
 def rss():
     items = []
     for src, url in RSS_FEEDS.items():
-        for e in feedparser.parse(url).entries[:40]:
+        f = feedparser.parse(url)
+        status = f.get("status")
+        if status and status >= 400:
+            print(f"[canh bao] rss {src}: HTTP {status} ({url})", file=sys.stderr)
+            continue
+        entries = f.entries
+        dates = [_vn_date(t) for t in (e.get("published_parsed") or e.get("updated_parsed") for e in entries) if t]
+        if dates and min(dates) > WIN["start"]:
+            # Feed chỉ giữ N tin mới nhất và không còn phủ tới đầu cửa sổ (thường do chạy trễ): báo để thu bù thủ công.
+            print(f"[canh bao] rss {src}: tin cu nhat {min(dates)} > dau cua so {WIN['start']}, co the thieu tin", file=sys.stderr)
+        for e in entries:
             if not _in_window(e.get("published_parsed") or e.get("updated_parsed")):
                 continue
             items.append({"source": src, "title": e.get("title"), "link": e.get("link"),
                           "published": e.get("published", e.get("updated", "")), "summary": (e.get("summary") or "")[:500]})
+    items += github_releases()
+    return items
+
+
+def github_releases():
+    """Bản phát hành trong cửa sổ, qua GitHub API (phân trang, dừng khi qua đầu cửa sổ). GITHUB_TOKEN tùy chọn."""
+    headers = {**UA, "Accept": "application/vnd.github+json"}
+    if os.getenv("GITHUB_TOKEN"):
+        headers["Authorization"] = f"Bearer {os.getenv('GITHUB_TOKEN')}"
+    items = []
+    for src, repo in GITHUB_RELEASES.items():
+        try:
+            for page in range(1, 11):
+                r = requests.get(f"https://api.github.com/repos/{repo}/releases", headers=headers, timeout=TIMEOUT,
+                                 params={"per_page": 100, "page": page})
+                r.raise_for_status()
+                rel = r.json()
+                past_start = False
+                for x in rel:
+                    if not x.get("published_at"):  # bản nháp
+                        continue
+                    # published_at và created_at có thể lệch nhiều ngày (vd Ollama tạo từ RC rồi mới công bố):
+                    # giữ nếu MỘT trong hai mốc nằm trong cửa sổ.
+                    ts = [dt.datetime.fromisoformat(x[k].replace("Z", "+00:00")).astimezone(VN)
+                          for k in ("published_at", "created_at") if x.get(k)]
+                    if max(ts).date() < WIN["start"]:
+                        past_start = True
+                    hit = [t for t in ts if WIN["start"] <= t.date() <= WIN["end"]]
+                    if hit:
+                        items.append({"source": src, "title": x.get("name") or x["tag_name"], "link": x["html_url"],
+                                      "published": hit[0].isoformat(), "created_at": x.get("created_at"),
+                                      "published_at": x["published_at"], "summary": (x.get("body") or "")[:500]})
+                if past_start or len(rel) < 100:
+                    break
+        except Exception as e:  # noqa: BLE001 - một repo lỗi không làm hỏng các nguồn khác
+            print(f"[loi] {src}: {e}", file=sys.stderr)
     return items
 
 

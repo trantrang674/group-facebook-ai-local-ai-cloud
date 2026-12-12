@@ -1,6 +1,14 @@
 # tnc-group-agent
 
-Agent vận hành group "Khai phá AI Local & AI Cloud" bằng Claude Code. Agent soạn, bạn duyệt qua Telegram, bạn tự đăng.
+Agent soạn nội dung "Khai phá AI Local & AI Cloud" cho fanpage Thành Nhân TNC bằng Claude Code. Agent soạn, bạn duyệt qua Telegram, bạn tự đăng tay lên fanpage. Số liệu fanpage được lấy tự động qua Meta Graph API (chỉ đọc).
+
+## Lấy số liệu fanpage (Meta Graph API)
+1. Tạo app tại developers.facebook.com (loại Business), thêm sản phẩm "Facebook Login for Business" hoặc dùng Graph API Explorer.
+2. Trong Graph API Explorer: chọn app, chọn quyền `pages_show_list`, `pages_read_engagement`, `read_insights`, bấm Generate Access Token (đăng nhập bằng tài khoản quản trị page).
+3. Đổi sang token dài hạn (Access Token Debugger -> Extend Access Token), rồi gọi `/me/accounts` bằng token đó để lấy **Page Access Token** của page Thành Nhân TNC (token page lấy từ user token dài hạn không hết hạn, trừ khi đổi mật khẩu/gỡ quyền).
+4. Điền `META_PAGE_ID` và `META_PAGE_ACCESS_TOKEN` vào `.env`. Kiểm tra: `python scripts/check_env.py meta`.
+5. Chạy thử: `python scripts/collect_metrics.py`. Kết quả ở `data/metrics/`. Sáng thứ Hai `run_daily.ps1 weekly` tự chạy bước này trước `/weekly`.
+Khi đánh dấu đã đăng, gửi kèm link bài (`/posted <id> <link>` trên Telegram hoặc ô link trên dashboard) để số liệu khớp đúng bài; không có link thì script thử khớp theo caption.
 
 ## Cài đặt (một lần)
 1. `pip install -r requirements.txt`
@@ -20,7 +28,7 @@ Agent vận hành group "Khai phá AI Local & AI Cloud" bằng Claude Code. Agen
 - Chi phí mỗi tuần: khoảng 15 credit Serper + tối đa 13 search SerpAPI (3 Trends + 10 transcript).
 
 ## Vòng làm việc của bạn
-Telegram nhận bài nháp → bấm Duyệt (hoặc Sửa/Bỏ kèm lý do) → copy caption, tạo ảnh từ `image_prompt`, đăng vào group → gõ `/posted <id>`.
+Telegram nhận bài nháp → bấm Duyệt (hoặc Sửa/Bỏ kèm lý do) → copy caption, tạo ảnh từ `image_prompt`, đăng lên fanpage → gõ `/posted <id> <link bài>`.
 Comment mới: dán vào `data/inbox/comments.json` rồi chạy `/reply`.
 
 ## Dashboard (không cần Telegram)
@@ -56,6 +64,6 @@ Lưu ý: nhật ký Actions của repo công khai ai cũng đọc được nên 
 Máy bạn nhận kế hoạch/báo cáo do runner tạo bằng `python scripts/sync_supabase.py pull` (hoặc `both`).
 
 ## Lưu ý
-- Facebook không có API đọc/đăng group, nên phần đăng và đọc comment trong group là thủ công. Số liệu group nhập thủ công vào `data/metrics/` (xuất Insights dạng CSV). Dự án không dùng Reddit hay API Page, YouTube hay GA4, nên mọi số liệu đăng bài và traffic (nếu cần) đều nhập tay vào `data/metrics/`.
+- Đăng bài và trả lời comment trên fanpage vẫn làm tay; agent không có quyền đăng. Số liệu fanpage lấy tự động bằng `scripts/collect_metrics.py`. Meta hay đổi/bỏ tên chỉ số insights: xem `data/metrics/_last_run.json` (mục `unsupported_*`) và sửa `config/meta_metrics.txt`. Dự án không dùng Reddit, YouTube Analytics hay GA4.
 - Chưa có bước tự tạo ảnh: agent chỉ ra `image_prompt`. Có thể nối thêm Canva hoặc API tạo ảnh sau.
 - Zalo: Zalo OA API hạn chế hơn Telegram, nên bản này duyệt qua Telegram. Có thể thêm Zalo sau.

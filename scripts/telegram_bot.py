@@ -3,7 +3,7 @@
   python scripts/telegram_bot.py poll        # chạy liên tục, nhận bấm nút / phản hồi sửa
   python scripts/telegram_bot.py notify "tin" # gửi một tin nhắn thường
 Nút: Duyệt -> approved, Bỏ -> rejected, Sửa -> bạn trả lời tin nhắn bằng yêu cầu sửa, lưu vào feedback.
-Đã đăng xong: gõ /posted <id> để chuyển sang posted (agent dùng cho báo cáo).
+Đã đăng xong: gõ /posted <id> <link bài trên fanpage> để chuyển sang posted (link giúp khớp số liệu tự động).
 Chỉ chấp nhận chat có id trong TELEGRAM_CHAT_ID.
 """
 import json
@@ -101,7 +101,7 @@ def poll():
                 act, _, id_ = cq["data"].partition(":")
                 call("answerCallbackQuery", callback_query_id=cq["id"])
                 if act == "ok" and move(id_, "approved"):
-                    call("sendMessage", chat_id=CHAT, text=f"Đã duyệt {id_}. Sau khi đăng xong gõ /posted {id_}")
+                    call("sendMessage", chat_id=CHAT, text=f"Đã duyệt {id_}. Sau khi đăng lên fanpage gõ /posted {id_} <link bài>")
                 elif act == "no" and move(id_, "rejected"):
                     call("sendMessage", chat_id=CHAT, text=f"Đã bỏ {id_}. Gõ lý do ở tin kế tiếp (giúp agent học).")
                     waiting = id_
@@ -116,12 +116,16 @@ def poll():
                     continue
                 text = m.get("text", "")
                 if text.startswith("/posted"):
-                    id_ = text.split(maxsplit=1)[1] if " " in text else ""
+                    parts = text.split()
+                    id_ = parts[1] if len(parts) > 1 else ""
+                    link = parts[2] if len(parts) > 2 and parts[2].startswith(("http://", "https://")) else None
                     p = Q / "approved" / f"{id_}.json"
                     if p.exists():
                         d = json.loads(p.read_text(encoding="utf-8"))
                         d["status"] = "posted"
                         d["posted_ts"] = time.time()
+                        if link:  # link bài trên fanpage: giúp collect_metrics.py khớp số liệu chính xác
+                            d["post_url"] = link[:500]
                         (Q / "posted" / p.name).write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
                         p.unlink()
                         call("sendMessage", chat_id=CHAT, text=f"Đã ghi nhận đã đăng {id_}")
@@ -138,7 +142,7 @@ def poll():
                         WAIT.unlink(missing_ok=True)
                         call("sendMessage", chat_id=CHAT, text=f"Đã ghi phản hồi cho {id_}. Agent đọc lại trong data/feedback.jsonl khi soạn lần sau.")
                     else:
-                        call("sendMessage", chat_id=CHAT, text="Mình là bot duyệt bài, không trả lời hội thoại được. Hãy bấm nút Duyệt/Sửa/Bỏ trên bài, rồi gõ lý do ở tin kế tiếp. Lệnh: /posted <id>")
+                        call("sendMessage", chat_id=CHAT, text="Mình là bot duyệt bài, không trả lời hội thoại được. Hãy bấm nút Duyệt/Sửa/Bỏ trên bài, rồi gõ lý do ở tin kế tiếp. Lệnh: /posted <id> <link bài>")
 
 
 if __name__ == "__main__":

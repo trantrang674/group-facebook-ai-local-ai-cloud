@@ -81,7 +81,26 @@ def supabase():
     return f"OK, khóa service_role hoạt động; {schema}; {staff}"
 
 
-CHECKS = {"telegram": telegram, "serper": serper, "serpapi": serpapi, "youtube": youtube, "supabase": supabase}
+def meta():
+    if need("META_PAGE_ID", "META_PAGE_ACCESS_TOKEN"):
+        return "thiếu " + ", ".join(need("META_PAGE_ID", "META_PAGE_ACCESS_TOKEN"))
+    ver = os.getenv("META_GRAPH_VERSION", "v23.0").strip()
+    page = os.environ["META_PAGE_ID"].strip()
+    r = requests.get(f"https://graph.facebook.com/{ver}/{page}",
+                     params={"fields": "name,followers_count", "access_token": os.environ["META_PAGE_ACCESS_TOKEN"].strip()},
+                     timeout=T)
+    if r.status_code != 200:
+        return f"LỖI {r.status_code}: " + str(r.json().get("error", {}).get("message", ""))[:200]
+    j = r.json()
+    i = requests.get(f"https://graph.facebook.com/{ver}/{page}/insights",
+                     params={"metric": "page_post_engagements", "period": "day",
+                             "access_token": os.environ["META_PAGE_ACCESS_TOKEN"].strip()}, timeout=T)
+    ins = "đọc được insights" if i.status_code == 200 else "CHƯA đọc được insights (thiếu quyền read_insights?)"
+    return f"OK, page '{j.get('name')}', {j.get('followers_count', '?')} người theo dõi; {ins}"
+
+
+CHECKS = {"telegram": telegram, "serper": serper, "serpapi": serpapi, "youtube": youtube, "supabase": supabase,
+          "meta": meta}
 
 if __name__ == "__main__":
     pick = sys.argv[1:] or list(CHECKS)

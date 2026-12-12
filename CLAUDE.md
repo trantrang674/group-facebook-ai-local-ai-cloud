@@ -1,9 +1,9 @@
-# Hệ thống agent vận hành group Facebook "Khai phá AI Local & AI Cloud"
+# Hệ thống agent nội dung "Khai phá AI Local & AI Cloud" cho fanpage Thành Nhân TNC
 
-Mục tiêu: xây cộng đồng chất lượng về AI Local/Cloud. Thương hiệu của chủ group xuất hiện dần theo giai đoạn (xem `brand/brand-brain.md`).
+Mục tiêu: xây tệp người theo dõi chất lượng về AI Local/Cloud trên fanpage https://www.facebook.com/thanhnhantnc. Yếu tố bán hàng xuất hiện dần theo giai đoạn (xem `brand/brand-brain.md`).
 
 ## Nguyên tắc bất biến
-1. Agent KHÔNG tự đăng. Mọi bài và mọi câu trả lời chỉ ra dạng nháp vào `data/queue/pending/`. Người duyệt qua Telegram rồi tự đăng.
+1. Agent KHÔNG tự đăng. Mọi bài và mọi câu trả lời chỉ ra dạng nháp vào `data/queue/pending/`. Người duyệt qua Telegram rồi tự đăng tay lên fanpage. Token Meta chỉ dùng để ĐỌC số liệu.
 2. Không có số liệu nếu không có nguồn. Mọi con số (VRAM, benchmark, giá) phải ghi link nguồn trong trường `sources`.
 3. Không seeding bằng tài khoản ảo. Không mời hàng loạt.
 4. Giai đoạn hiện tại: đọc `brand/brand-brain.md` mục "Giai đoạn". Giai đoạn 1 = 0% bán hàng.
@@ -14,7 +14,7 @@ Mục tiêu: xây cộng đồng chất lượng về AI Local/Cloud. Thương h
 - `data/weekly/<ngày thứ Hai>/` dữ liệu thô của CẢ TUẦN (thứ Hai..Chủ nhật tuần trước), do `scripts/collect_sources.py` thu thập mỗi sáng thứ Hai. Không còn thu thập hằng ngày.
 - `data/topics/<ngày thứ Hai>.json` kho chủ đề của tuần (tối đa 20). `data/plans/<ngày thứ Hai>.json` lịch nội dung tuần. `data/transcripts/` transcript top 10 video/tuần.
 - `data/queue/{pending,approved,rejected,posted}/` hàng chờ duyệt, mỗi bài một file JSON.
-- `data/metrics/` số liệu đã đăng. `reports/weekly|monthly/` báo cáo.
+- `data/metrics/` số liệu fanpage, do `scripts/collect_metrics.py` tự lấy qua Meta Graph API mỗi sáng thứ Hai: `posts.json` (từng bài, có `draft_id` khi khớp với bài trong `data/queue/posted/`), `page_daily.json` (cấp page theo ngày), `_last_run.json` (lỗi, chỉ số không hỗ trợ). `reports/weekly|monthly/` báo cáo.
 - `.claude/agents/` research, strategist, content, community, qa, analyst.
 - `.claude/commands/` `/weekly` (sáng thứ Hai: research, báo cáo, kế hoạch tuần), `/daily` (caption + prompt ảnh cho slot hôm nay), `/monthly`, `/reply`.
 

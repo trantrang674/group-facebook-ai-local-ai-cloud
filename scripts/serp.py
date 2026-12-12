@@ -91,6 +91,47 @@ def _offset_note(win):
     return None if 0 <= gap <= 2 else f"Chạy cách cuối cửa sổ {gap} ngày: tin tức/tìm kiếm của Serper lệch cửa sổ {win['start']}..{win['end']}"
 
 
+VN = dt.timezone(dt.timedelta(hours=7))
+_UNIT = {"minute": 60, "phút": 60, "hour": 3600, "giờ": 3600, "day": 86400, "ngày": 86400,
+         "week": 7 * 86400, "tuần": 7 * 86400, "month": 30 * 86400, "tháng": 30 * 86400}
+_MON = {m: i for i, m in enumerate("jan feb mar apr may jun jul aug sep oct nov dec".split(), 1)}
+
+
+def abs_date(s, now):
+    """Ngày Serper -> (ngày sớm nhất, ngày muộn nhất) theo giờ VN, hoặc None nếu không đọc được.
+    "N days ago" của Google là làm tròn xuống, nên thời điểm thật nằm trong [now-(N+1), now-N] đơn vị."""
+    t = (s or "").strip().lower()
+    m = re.fullmatch(r"(\d+)\s+(minute|hour|day|week|month|phút|giờ|ngày|tuần|tháng)s?\s+(ago|trước)", t)
+    if m:
+        n, sec = int(m.group(1)), _UNIT[m.group(2)]
+        return (now - dt.timedelta(seconds=(n + 1) * sec)).date(), (now - dt.timedelta(seconds=n * sec)).date()
+    m = re.fullmatch(r"([a-z]{3})[a-z]*\.? (\d{1,2}), (\d{4})", t)
+    if m and m.group(1) in _MON:
+        d = dt.date(int(m.group(3)), _MON[m.group(1)], int(m.group(2)))
+        return d, d
+    m = re.fullmatch(r"(\d{1,2}) thg (\d{1,2}),? (\d{4})", t)
+    if m:
+        d = dt.date(int(m.group(3)), int(m.group(2)), int(m.group(1)))
+        return d, d
+    return None
+
+
+def date_check(x, win, now):
+    """Thêm date_abs vào x; trả về 'trong' | 'ngoai' | 'ranh_gioi' (khoảng ngày vắt qua mép cửa sổ) | 'khong_ngay'."""
+    r = abs_date(x.get("date"), now)
+    if not r:
+        x["date_abs"] = None
+        return "khong_ngay"
+    lo, hi = r
+    x["date_abs"] = hi.isoformat() if lo == hi else f"{lo.isoformat()}..{hi.isoformat()}"
+    if win["start"] <= lo and hi <= win["end"]:
+        return "trong"
+    if hi < win["start"] or lo > win["end"]:
+        return "ngoai"
+    x["date_check"] = "ranh_gioi: mở bài kiểm tra ngày đăng trước khi dùng"
+    return "ranh_gioi"
+
+
 NEWS_QUERIES = [  # (truy vấn, gl, hl)
     ("Ollama OR \"local LLM\" OR \"open-weight model\"", "us", "en"),
     ("\"chạy AI trên máy tính\" OR \"AI local\" OR \"mô hình AI mã nguồn mở\" OR Ollama", "vn", "vi"),
@@ -104,7 +145,8 @@ NEWS_QUERIES = [  # (truy vấn, gl, hl)
 def news(win):
     if _skip_serper():
         return _skip_serper()
-    seen, out = set(), []
+    now = dt.datetime.now(VN)
+    seen, out, dropped = set(), [], 0
     for q, gl, hl in NEWS_QUERIES:
         j = serper("news", {"q": q, "gl": gl, "hl": hl, "num": 10, "tbs": "qdr:w"})
         for n in (j.get("news") or [])[:15]:
@@ -112,10 +154,14 @@ def news(win):
             if not link or link in seen:
                 continue
             seen.add(link)
-            out.append({"region": gl, "query": q, "title": n.get("title"), "link": link, "snippet": n.get("snippet"),
-                        "source": n.get("source"), "date": n.get("date")})
+            x = {"region": gl, "query": q, "title": n.get("title"), "link": link, "snippet": n.get("snippet"),
+                 "source": n.get("source"), "date": n.get("date")}
+            if date_check(x, win, now) == "ngoai":
+                dropped += 1
+                continue
+            out.append(x)
     note = _offset_note(win)
-    return {"window_note": note, "items": out} if note else out
+    return {"window_note": note, "dropped_out_of_window": dropped, "items": out}
 
 
 SEARCH_QUERIES = [  # (truy vấn, gl, hl, tham số thêm)
@@ -131,23 +177,32 @@ SEARCH_QUERIES = [  # (truy vấn, gl, hl, tham số thêm)
 def search(win):
     if _skip_serper():
         return _skip_serper()
-    seen, results, questions, related = set(), [], [], []
+    now = dt.datetime.now(VN)
+    seen, results, questions, related, dropped = set(), [], [], [], 0
     for q, gl, hl, extra in SEARCH_QUERIES:
         j = serper("search", {"q": q, "gl": gl, "hl": hl, "num": 10, **extra})
         kind = "forum" if "site:" in q else "web"
+        timed = "tbs" in extra  # truy vấn giới hạn thời gian = loại tin, lọc theo cửa sổ; còn lại là tham khảo, giữ
         for n in j.get("organic") or []:
             link = n.get("link")
             if not link or link in seen:
                 continue
             seen.add(link)
-            results.append({"kind": kind, "region": gl, "query": q, "title": n.get("title"), "link": link,
-                            "snippet": n.get("snippet"), "date": n.get("date")})
+            x = {"kind": kind, "region": gl, "query": q, "title": n.get("title"), "link": link,
+                 "snippet": n.get("snippet"), "date": n.get("date")}
+            if date_check(x, win, now) == "ngoai" and timed:
+                dropped += 1
+                continue
+            if not timed:
+                x.pop("date_check", None)  # bài tham khảo không cần nằm trong tuần
+            results.append(x)
         for p in j.get("peopleAlsoAsk") or []:
             questions.append({"region": gl, "query": q, "question": p.get("question"),
                               "snippet": p.get("snippet"), "link": p.get("link"), "title": p.get("title")})
         for s in j.get("relatedSearches") or []:
             related.append({"region": gl, "query": s.get("query") if isinstance(s, dict) else s})
-    out = {"results": results, "people_also_ask": questions, "related_searches": related}
+    out = {"results": results, "people_also_ask": questions, "related_searches": related,
+           "dropped_out_of_window": dropped}
     if _offset_note(win):
         out["window_note"] = _offset_note(win)
     return out

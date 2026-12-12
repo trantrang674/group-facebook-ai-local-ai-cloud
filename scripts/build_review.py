@@ -79,7 +79,7 @@ details{color:var(--mut);font-size:.9rem}summary{cursor:pointer}.qa{white-space:
 a{color:var(--ac);word-break:break-all}
 </style></head><body><main>
 <h1>Duyệt bài nháp</h1>
-<p class="sub">Chọn phương án, bấm Copy, dán vào group. Ảnh tạo từ prompt bên dưới. Đăng xong thì báo lại để chuyển bài sang "posted".</p>
+<p class="sub">Chọn phương án, bấm Copy, đăng lên fanpage. Ảnh tạo từ prompt bên dưới. Đăng xong thì báo lại để chuyển bài sang "posted".</p>
 %%BODY%%
 </main>
 <script>
