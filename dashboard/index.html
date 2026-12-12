@@ -554,19 +554,36 @@ function md(text){
   if(para.length===1&&/^\*\*[^*]+\*\*:?\s*$/.test(para[0]))root.appendChild(h("h4",{class:"ptitle"},inline(para[0].replace(/:\s*$/,""))));  /* dòng chỉ có chữ đậm = tiêu đề đoạn */
   else root.appendChild(h("p",{},inline(para.join(" "))))}
  return root}
-var repCur=null;
+/* tách mục "## N. Đề xuất thay đổi" ra khỏi báo cáo: trang BÁO CÁO RS chỉ hiện nghiên cứu + số liệu, đề xuất hiện ở CÀI ĐẶT */
+function splitReport(text){
+ var L=(text||"").replace(/\r/g,"").split("\n"),main=[],prop=[],inProp=false;
+ L.forEach(function(ln){
+  if(/^##\s/.test(ln))inProp=/^##\s+(\d+\.\s*)?Đề xuất/i.test(ln);
+  (inProp?prop:main).push(ln)});
+ return{main:main.join("\n"),prop:prop.slice(1).join("\n").trim()}}
+var repCur=null, propSel=null, propCur=null, propText="";
+function sortedReports(){return S.reports.slice().sort(function(a,b){return b.name.localeCompare(a.name)})}
 function openReport(r){repSel=r.kind+"/"+r.name;repCur=r;api("/api/report?kind="+r.kind+"&name="+encodeURIComponent(r.name)).then(function(j){repText=j.text;render()}).catch(function(e){repText="Lỗi: "+e.message;render()})}
+function openProposals(r){propSel=r.kind+"/"+r.name;propCur=r;api("/api/report?kind="+r.kind+"&name="+encodeURIComponent(r.name)).then(function(j){propText=splitReport(j.text).prop||"(Báo cáo này không có mục Đề xuất thay đổi.)";render()}).catch(function(e){propText="Lỗi: "+e.message;render()})}
+function proposals(){
+ var list=sortedReports();
+ if(list.length&&!propSel){setTimeout(function(){if(!propSel&&tab==="settings")openProposals(list[0])},0)}
+ return h("div",{},[h("h2",{class:"sec"},"ĐỀ XUẤT THAY ĐỔI · từ báo cáo tuần/tháng, chờ bạn duyệt (PENDING → APPROVED)"),
+  h("div",{class:"rep"},[
+   h("div",{class:"card"},[h("h3",{},"Theo báo cáo"),list.length?list.map(function(r){var k=r.kind+"/"+r.name;
+     return h("div",{},h("button",{class:"b sm"+(propSel===k?" on":""),style:"margin:3px 0;width:100%;text-align:left;border-radius:10px",onclick:function(){openProposals(r)}},periodLabel(r)))}):h("div",{class:"empty"},"Chưa có báo cáo. Chạy /weekly hoặc /monthly.")]),
+   h("div",{class:"card"},propText?[propCur?h("div",{class:"row",style:"margin-bottom:6px"},[tag("Giai đoạn: "+periodLabel(propCur),"t-wn")]):null,md(propText)]:h("div",{class:"empty"},list.length?"Đang tải…":"Chưa có đề xuất."))])])}
 function reports(){
- var list=S.reports.slice().sort(function(a,b){return b.name.localeCompare(a.name)});
+ var list=sortedReports();
  if(list.length&&!repSel){setTimeout(function(){if(!repSel&&tab==="reports")openReport(list[0])},0)}
- return h("div",{},[pageHead("BÁO CÁO RS","Báo cáo tuần và tháng do agent phân tích tạo ra"),
+ return h("div",{},[pageHead("BÁO CÁO RS","Nghiên cứu và số liệu thu thập trong tuần/tháng. Đề xuất thay đổi xem ở tab CÀI ĐẶT"),
   h("div",{class:"rep"},[
    h("div",{class:"card"},[h("h3",{},"Danh sách"),list.length?list.map(function(r){var k=r.kind+"/"+r.name;
      return h("div",{},h("button",{class:"b sm"+(repSel===k?" on":""),style:"margin:3px 0;width:100%;text-align:left;border-radius:10px",onclick:function(){openReport(r)}},periodLabel(r)))}):h("div",{class:"empty"},"Chưa có báo cáo. Chạy /weekly hoặc /monthly.")]),
-   h("div",{class:"card"},repText?[repCur?h("div",{class:"row",style:"margin-bottom:6px"},[tag("Giai đoạn: "+periodLabel(repCur),"t-wn")]):null,md(repText)]:h("div",{class:"empty"},list.length?"Đang tải…":"Chọn một báo cáo."))])])}
+   h("div",{class:"card"},repText?[repCur?h("div",{class:"row",style:"margin-bottom:6px"},[tag("Giai đoạn: "+periodLabel(repCur),"t-wn")]):null,md(splitReport(repText).main)]:h("div",{class:"empty"},list.length?"Đang tải…":"Chọn một báo cáo."))])])}
 
-/* ---------- CÀI ĐẶT (nguồn dữ liệu + chạy lệnh) ---------- */
-function settings(){return h("div",{},[pageHead("CÀI ĐẶT","Nguồn dữ liệu và các lệnh agent chạy trên máy của bạn"),sources(),h("div",{style:"height:26px"}),run()])}
+/* ---------- CÀI ĐẶT (đề xuất thay đổi + nguồn dữ liệu + chạy lệnh) ---------- */
+function settings(){return h("div",{},[pageHead("CÀI ĐẶT","Đề xuất thay đổi, nguồn dữ liệu và các lệnh agent chạy trên máy của bạn"),proposals(),h("div",{style:"height:26px"}),sources(),h("div",{style:"height:26px"}),run()])}
 /* ---------- CHẠY LỆNH ---------- */
 function run(){
  var j=S.job,jobs=[["weekly_all","Chạy cả tuần (sáng thứ Hai)","Thu thập dữ liệu tuần trước (thứ Hai..Chủ nhật) rồi chạy /weekly",true],["collect","Chỉ thu thập dữ liệu tuần","python scripts/collect_sources.py",false],["daily","/daily","Caption + prompt ảnh cho slot hôm nay, rồi QA (dùng kế hoạch tuần)",true],["weekly","/weekly","Chọn chủ đề, báo cáo tuần, kế hoạch tuần mới (cần dữ liệu tuần đã thu thập)",true],["sync","Đồng bộ lên web","Đẩy bài nháp, kế hoạch, chủ đề, báo cáo lên Supabase và nhận thao tác của nhân viên",false],["monthly","/monthly","Báo cáo tháng",true],["reply","/reply","Soạn trả lời comment (cần data/inbox/comments.json)",true]];

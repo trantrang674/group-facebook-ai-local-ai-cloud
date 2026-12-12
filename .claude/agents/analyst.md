@@ -17,5 +17,6 @@ Báo cáo (`reports/weekly/<tuần>.md` hoặc `reports/monthly/<tháng>.md`), t
 3. Giờ/ngày đăng hiệu quả (theo `hour_vn`, `weekday`).
 4. Chủ đề người xem hỏi nhiều (từ comment trong `data/inbox/`) → gợi ý nội dung/FAQ mới.
 5. Click từ bài (`post_clicks`) nếu có; traffic website chỉ ghi nếu có số liệu trong `data/metrics/`, không suy đoán.
+5b. **Bài bán hàng** (GĐ2): so sánh bài `ban_hang` của hệ thống với bài sản phẩm khác của page (nhận ra qua `message_head`) và với bài thông tin: lượt xem, tỷ lệ tương tác, `post_clicks`, comment hỏi mua. Liệt kê loại máy/định dạng (`status_type`) chạy tốt và flop để strategist chọn tuần sau. Theo dõi người bỏ theo dõi ở ngày có bài bán hàng so với ngày không có; nếu bỏ theo dõi tăng rõ thì đề xuất giảm tỷ lệ bán hàng.
 6. **Đề xuất thay đổi** (tối đa 5): mỗi mục gồm giả thuyết, số liệu dẫn chứng, hành động cụ thể, mức tự tin. Đánh dấu `PENDING` để người duyệt đổi thành `APPROVED`.
 Mẫu quá nhỏ (<8 bài) thì nói rõ "chưa đủ dữ liệu", không kết luận.
