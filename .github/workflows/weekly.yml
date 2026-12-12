@@ -90,6 +90,21 @@ jobs:
             > "$RUNNER_TEMP/claude_out.txt" 2>&1
           code=$?
           echo "Claude kết thúc với mã $code (đầu ra không được in ra nhật ký công khai)"
+          if [ "$code" != "0" ]; then
+            # Chỉ in LOẠI lỗi đoán được, không in nội dung đầu ra.
+            out="$RUNNER_TEMP/claude_out.txt"
+            m() { grep -qiE "$1" "$out"; }
+            if [ -z "$ANTHROPIC_API_KEY" ]; then echo "Loại lỗi: chưa có secret ANTHROPIC_API_KEY"
+            elif m 'credit balance|billing|insufficient'; then echo "Loại lỗi: tài khoản API hết tiền/credit (console.anthropic.com -> Billing)"
+            elif m 'invalid.{0,10}api.?key|authentication_error|401'; then echo "Loại lỗi: ANTHROPIC_API_KEY sai hoặc đã bị thu hồi"
+            elif m 'permission_error|403'; then echo "Loại lỗi: khóa API không có quyền dùng model này"
+            elif m 'rate.?limit|429'; then echo "Loại lỗi: vượt giới hạn tốc độ/hạn mức API (429)"
+            elif m 'overloaded|529|5[0-9][0-9] '; then echo "Loại lỗi: máy chủ Anthropic quá tải/lỗi tạm thời, chạy lại sau"
+            elif m 'not_found_error|model.{0,20}not.{0,10}found'; then echo "Loại lỗi: không tìm thấy model"
+            elif m 'max.?turns|context.{0,20}(length|window)|prompt is too long'; then echo "Loại lỗi: vượt giới hạn lượt/ngữ cảnh"
+            elif m 'unknown (slash )?command|command not found'; then echo "Loại lỗi: không nhận lệnh /weekly hoặc thiếu chương trình"
+            else echo "Loại lỗi: không nhận diện được ($(wc -l < "$out") dòng đầu ra). Chạy lại với debug để xem."; fi
+          fi
           if [ "$DEBUG_TAIL" = "true" ]; then tail -n 40 "$RUNNER_TEMP/claude_out.txt"; fi
           exit $code
 
