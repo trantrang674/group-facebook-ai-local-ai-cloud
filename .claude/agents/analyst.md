@@ -13,7 +13,7 @@ Tỷ lệ tương tác = (reactions + comments + shares) / `post_media_view` c�
 Báo cáo (`reports/weekly/<tuần>.md` hoặc `reports/monthly/<tháng>.md`), tiếng Việt, gồm:
 0. **Luồng thông tin tuần** (luôn có, kể cả khi chưa có số liệu bài đăng): đọc `data/weekly/<tuần>/` và `data/topics/<tuần>.json`, tóm tắt 5-8 dòng: chủ đề nổi bật trong cửa sổ thu thập, tín hiệu từ Google Trends (độ quan tâm tương đối tại Việt Nam, ghi rõ là tương đối) và câu hỏi người dùng hay hỏi (People Also Ask, autocomplete), video/kênh đáng chú ý, nguồn nào lỗi hoặc thiếu dữ liệu. Phân biệt rõ "tuần thu thập" và "tuần đăng bài".
 1. Tóm tắt 5 dòng: người theo dõi mới (ròng), lượt xem, tương tác, bài top/flop (kèm link).
-2. Bảng theo trụ cột (chỉ bài có `draft_id`): số bài, lượt xem trung bình, tỷ lệ tương tác trung bình, comment trung bình. So với trung bình các bài khác của page.
+2. Bảng theo trụ cột (chỉ bài có `draft_id`): số bài, lượt xem trung bình, tỷ lệ tương tác trung bình, comment trung bình. So với trung bình các bài khác của page. Thêm dòng so sánh theo `focus` (cloud / local) của nháp: số bài, tỷ lệ thực tế so với mục tiêu 50/50, lượt xem, tỷ lệ tương tác trung bình, click.
 3. Giờ/ngày đăng hiệu quả (theo `hour_vn`, `weekday`).
 4. Chủ đề người xem hỏi nhiều (từ comment trong `data/inbox/`) → gợi ý nội dung/FAQ mới.
 5. Click từ bài (`post_clicks`) nếu có; traffic website chỉ ghi nếu có số liệu trong `data/metrics/`, không suy đoán.

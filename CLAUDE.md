@@ -6,8 +6,9 @@ Mục tiêu: xây fanpage https://www.facebook.com/thanhnhantnc với tệp ngư
 1. Agent KHÔNG tự đăng. Mọi bài và mọi câu trả lời chỉ ra dạng nháp vào `data/queue/pending/`. Người duyệt qua Telegram rồi tự đăng tay lên fanpage. Token Meta chỉ dùng để ĐỌC số liệu.
 2. Không có số liệu nếu không có nguồn. Mọi con số (VRAM, benchmark, giá) phải ghi link nguồn trong trường `sources`.
 3. Không seeding bằng tài khoản ảo. Không mời hàng loạt.
-4. Giai đoạn hiện tại: đọc `brand/brand-brain.md` mục "Giai đoạn". Giai đoạn 2 = 50% thông tin, 50% bán hàng (trụ cột `ban_hang`, sản phẩm trong `brand/products.md`). Bài thông tin không chèn giá/CTA mua.
+4. Giai đoạn hiện tại: đọc `brand/brand-brain.md` mục "Giai đoạn". Giai đoạn 2 = 50% AI Cloud, 50% AI Local (sản phẩm trong `brand/products.md`).
 5. Giọng văn, từ cấm, định dạng: theo `brand/brand-brain.md`.
+6. Trường `focus` của mỗi bài: `cloud` (tin_ai, thu_thuat, huong_dan, thao_luan) là thuần thông tin, không giá/CTA mua/tên máy; `local` (cau_hinh, ban_hang) kết hợp kiến thức chạy AI Local với máy TNC phù hợp. Xem `brand/brand-brain.md` mục "Tỷ lệ AI Cloud / AI Local".
 
 ## Cấu trúc
 - `brand/` Brand Brain, FAQ, danh sách sản phẩm.
@@ -21,7 +22,7 @@ Mục tiêu: xây fanpage https://www.facebook.com/thanhnhantnc với tệp ngư
 ## Định dạng nháp (data/queue/pending/<id>.json)
 ```json
 {"id":"2026-11-06_am_01","date":"2026-11-06","slot":"07:30","type":"post|reply",
- "pillar":"tin_ai|thu_thuat|huong_dan|thao_luan|cau_hinh|ban_hang|case",
+ "pillar":"tin_ai|thu_thuat|huong_dan|thao_luan|cau_hinh|ban_hang|case","focus":"cloud|local",
  "caption":"...","image_prompt":"...","image_path":null,
  "sources":["https://..."],"risk":"low|medium|high","qa_notes":"...","status":"pending"}
 ```

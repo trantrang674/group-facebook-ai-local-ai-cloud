@@ -16,6 +16,9 @@ ROOT = Path(__file__).resolve().parent.parent
 INFO = ("tin_ai", "thu_thuat", "huong_dan", "thao_luan", "cau_hinh")
 VALID = INFO + ("ban_hang", "case")
 MAX_DEV = 10  # điểm %
+# AI Cloud = thuần thông tin; AI Local = thông tin + bán hàng (Brand Brain, mục "Tỷ lệ AI Cloud / AI Local")
+FOCUS = {"tin_ai": "cloud", "thu_thuat": "cloud", "huong_dan": "cloud", "thao_luan": "cloud",
+         "cau_hinh": "local", "ban_hang": "local"}
 
 
 def rj(p):
@@ -27,6 +30,15 @@ def targets():
     text = (ROOT / "brand" / "brand-brain.md").read_text(encoding="utf-8-sig")
     sec = text.split("## Trụ cột nội dung", 1)[-1].split("\n## ", 1)[0]
     return {m.group(1): int(m.group(2)) for m in re.finditer(r"^- (\w+) (\d+)%", sec, re.M)}
+
+
+def focus_targets():
+    """Đọc '- cloud N%' / '- local N%' trong mục 'Tỷ lệ AI Cloud / AI Local' của Brand Brain."""
+    text = (ROOT / "brand" / "brand-brain.md").read_text(encoding="utf-8-sig")
+    if "## Tỷ lệ AI Cloud" not in text:
+        return {}
+    sec = text.split("## Tỷ lệ AI Cloud", 1)[-1].split("\n## ", 1)[0]
+    return {m.group(1): int(m.group(2)) for m in re.finditer(r"^- (cloud|local) (\d+)%", sec, re.M)}
 
 
 def product_codes():
@@ -138,6 +150,29 @@ def main():
         print(f"{p:<11}{cnt.get(p, 0):>7}{real:>8.0f}%{t:>9}%{flag}")
     if not cnt.get("thao_luan"):
         err.append("tuần không có bài thảo luận/poll nào")
+
+    ft = focus_targets()
+    if ft:
+        share = Counter()
+        for s in counted:
+            want = FOCUS.get(s.get("pillar"))
+            f = s.get("focus")
+            tag = f"slot {s.get('date')} {s.get('slot')} {s.get('pillar')}"
+            if f is None:
+                warn.append(f"{tag}: thiếu 'focus', tính theo trụ cột là '{want}'")
+            elif f != want:
+                err.append(f"{tag}: focus '{f}' sai, trụ cột này là '{want}'")
+            if want:
+                share[want] += 1
+        n = len(counted) or 1
+        print(f"\nAI Cloud / AI Local ({len(counted)} bài):")
+        for f, t in ft.items():
+            real = 100 * share[f] / n
+            flag = ""
+            if counted and abs(real - t) > MAX_DEV:
+                err.append(f"tỷ lệ AI {f}: {real:.0f}% lệch quá ±{MAX_DEV} điểm so với mục tiêu {t}%")
+                flag = "  <- lệch"
+            print(f"{f:<11}{share[f]:>7g}{real:>8.0f}%{t:>9}%{flag}")
 
     for w in warn:
         print("CẢNH BÁO:", w)
