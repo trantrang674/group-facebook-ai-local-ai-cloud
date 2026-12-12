@@ -7,3 +7,4 @@ Không thu thập dữ liệu hay research mỗi ngày: dữ liệu, chủ đề
 3. Nếu `data/inbox/comments.json` có comment, dùng subagent `community`.
 4. Dùng subagent `qa` kiểm toàn bộ nháp mới.
 5. In tóm tắt: số nháp, rủi ro cao, nguồn bị loại. KHÔNG đăng gì.
+6. BẮT BUỘC báo người duyệt qua Telegram khi xong. Chạy tự động bằng `scripts/run_daily.ps1` thì script tự làm bước này, bỏ qua. Chạy tay trong phiên chat (có công cụ shell) thì chạy lần lượt: `python scripts/sync_supabase.py both`, `python scripts/telegram_bot.py send` (gửi từng nháp kèm nút Duyệt/Sửa/Bỏ, chuyển sang `sent/`), rồi `python scripts/sync_supabase.py push` để dashboard cập nhật thư mục. Nếu không có nháp mới thì gửi `python scripts/telegram_bot.py notify "Đã chạy xong /daily <ngày>: không có nháp mới"`.
