@@ -50,18 +50,8 @@ Mọi người đăng nhập vào MỘT link duy nhất: trang gốc `docs/index
 5. Thêm địa chỉ trang gốc (kết thúc bằng `/`) vào Supabase Authentication -> URL Configuration -> Redirect URLs.
 Không đưa lên Supabase: .env, Brand Brain/FAQ, transcript, dữ liệu thô tuần, danh sách kênh theo dõi.
 
-## Quy trình tự động trên GitHub Actions
-Workflow `.github/workflows/weekly.yml` ("Quy trình tuần"):
-- **Chạy tự động trên GitHub: ĐÃ TẮT** (để không tốn phí `ANTHROPIC_API_KEY`). Quy trình tuần chạy trên máy chính mỗi sáng thứ Hai: `powershell -File scripts\run_daily.ps1 weekly` hoặc nút "Chạy cả tuần" trên dashboard. Muốn bật lại: thêm `schedule` vào `.github/workflows/weekly.yml`.
-- **Chạy tay** (Actions -> Quy trình tuần -> Run workflow), chọn:
-  - "Chạy đầy đủ quy trình tuần (tốn lượt API)": như trên; có thể nhập thứ Hai của tuần cần quét.
-  - "Chỉ cập nhật giao diện (không tốn lượt API)": build lại `docs/index.html` từ `dashboard/index.html` rồi đưa lên Pages, không gọi API nào.
-Cài đặt một lần:
-1. Supabase SQL Editor: chạy `supabase/cloud_pipeline.sql`. Sau đó trên máy bạn: `python scripts/sync_supabase.py push` (đưa Brand Brain, FAQ, danh sách kênh vào bảng `private_files`, chỉ service_role đọc được).
-2. GitHub repo -> Settings -> Secrets and variables -> Actions -> New repository secret: `ANTHROPIC_API_KEY`, `SERPER_API_KEY`, `SERPAPI_KEY`, `YOUTUBE_API_KEY`, `SUPABASE_PROJECT_URL`, `SUPABASE_SERVICE_ROLE_KEY` (tùy chọn: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`).
-3. Actions phải được bật; workflow chỉ chạy từ nhánh `main`.
-Lưu ý: nhật ký Actions của repo công khai ai cũng đọc được nên workflow chỉ in số lượng/trạng thái. Đừng bật "debug" khi chạy tay trừ khi chấp nhận có thể lộ nội dung. Agent trên runner chỉ có công cụ đọc/ghi file và tìm kiếm web, không có shell.
-Máy bạn nhận kế hoạch/báo cáo do runner tạo bằng `python scripts/sync_supabase.py pull` (hoặc `both`).
+## Quy trình tuần
+Chạy trên máy chính mỗi sáng thứ Hai: `powershell -File scripts\run_daily.ps1 weekly` hoặc nút "Chạy cả tuần" trên dashboard. Không dùng GitHub Actions.
 
 ## Lưu ý
 - Đăng bài và trả lời comment trên fanpage vẫn làm tay; agent không có quyền đăng. Số liệu fanpage lấy tự động bằng `scripts/collect_metrics.py`. Meta hay đổi/bỏ tên chỉ số insights: xem `data/metrics/_last_run.json` (mục `unsupported_*`) và sửa `config/meta_metrics.txt`. Dự án không dùng Reddit, YouTube Analytics hay GA4.
