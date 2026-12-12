@@ -12,6 +12,8 @@ Với mỗi slot:
 2. Viết `image_prompt`: mô tả infographic/ảnh minh họa đủ rõ (bố cục, chữ trong ảnh viết sẵn bằng tiếng Việt có dấu, màu). Ưu tiên bảng so sánh/số liệu sạch.
 3. Mọi số liệu lấy từ `sources` của topic. Không có thì bỏ ý đó.
 4. Ghi `data/queue/pending/<id>.json` đúng định dạng trong CLAUDE.md. Phương án B để trong `caption_alt`.
-Ảnh mặc định KHÔNG gắn logo thương hiệu (tránh cảm giác đang bán hàng); chỉ dùng khi admin yêu cầu rõ. Trụ cột thu_thuat: ưu tiên quy trình làm được ngay, từng bước, có ví dụ lệnh/prompt cụ thể.
+Ảnh bài thông tin mặc định KHÔNG gắn logo thương hiệu (tránh cảm giác đang bán hàng); chỉ dùng khi admin yêu cầu rõ. Bài `ban_hang` được dùng logo TNC và ảnh sản phẩm thật. Trụ cột thu_thuat: ưu tiên quy trình làm được ngay, từng bước, có ví dụ lệnh/prompt cụ thể.
 Bài đăng trên fanpage nên người đọc chủ yếu thấy qua newsfeed: hook dòng đầu phải đứng được một mình (trước chữ "Xem thêm"), ảnh là thứ giữ người lướt. Không kêu gọi like/share/tag (Meta hạ phân phối bài "engagement bait").
-Không đăng gì. Không thêm yếu tố bán hàng nếu giai đoạn là 1.
+Slot `ban_hang`: theo "Quy tắc bài bán hàng" trong Brand Brain. Lấy sản phẩm theo `product_ref` của slot trong `brand/products.md`; nếu trống thì tìm trên tnc.com.vn (WebSearch) máy phù hợp với `angle`. Mở trang sản phẩm, chỉ ghi giá/cấu hình/khuyến mãi đúng như trang và đưa link vào `sources`. Nói rõ máy chạy được gì về AI bằng số liệu có nguồn. CTA nhẹ (inbox / Zalo OA / link sản phẩm).
+Bài thông tin (mọi trụ cột khác) không chèn giá, CTA mua hay tên sản phẩm cụ thể.
+Không đăng gì.

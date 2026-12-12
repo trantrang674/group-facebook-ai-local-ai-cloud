@@ -11,7 +11,7 @@ Q = ROOT / "data" / "queue"
 OUT = ROOT / "reports" / "review.html"
 LABEL = {"pending": "Chờ duyệt", "sent": "Đã gửi Telegram", "approved": "Đã duyệt"}
 PILLAR = {"tin_ai": "Tin AI", "thu_thuat": "Thủ thuật", "huong_dan": "Hướng dẫn",
-          "thao_luan": "Thảo luận", "cau_hinh": "Cấu hình", "case": "Case"}
+          "thao_luan": "Thảo luận", "cau_hinh": "Cấu hình", "ban_hang": "Bán hàng", "case": "Case"}
 
 
 def esc(s):

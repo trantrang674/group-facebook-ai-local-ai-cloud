@@ -1,12 +1,12 @@
 # Hệ thống agent nội dung "Khai phá AI Local & AI Cloud" cho fanpage Thành Nhân TNC
 
-Mục tiêu: xây tệp người theo dõi chất lượng về AI Local/Cloud trên fanpage https://www.facebook.com/thanhnhantnc. Yếu tố bán hàng xuất hiện dần theo giai đoạn (xem `brand/brand-brain.md`).
+Mục tiêu: xây fanpage https://www.facebook.com/thanhnhantnc với tệp người theo dõi chất lượng về AI Local/Cloud, và bán PC/laptop đủ sức chạy AI. Tỷ lệ thông tin/bán hàng theo giai đoạn (xem `brand/brand-brain.md`).
 
 ## Nguyên tắc bất biến
 1. Agent KHÔNG tự đăng. Mọi bài và mọi câu trả lời chỉ ra dạng nháp vào `data/queue/pending/`. Người duyệt qua Telegram rồi tự đăng tay lên fanpage. Token Meta chỉ dùng để ĐỌC số liệu.
 2. Không có số liệu nếu không có nguồn. Mọi con số (VRAM, benchmark, giá) phải ghi link nguồn trong trường `sources`.
 3. Không seeding bằng tài khoản ảo. Không mời hàng loạt.
-4. Giai đoạn hiện tại: đọc `brand/brand-brain.md` mục "Giai đoạn". Giai đoạn 1 = 0% bán hàng.
+4. Giai đoạn hiện tại: đọc `brand/brand-brain.md` mục "Giai đoạn". Giai đoạn 2 = 50% thông tin, 50% bán hàng (trụ cột `ban_hang`, sản phẩm trong `brand/products.md`). Bài thông tin không chèn giá/CTA mua.
 5. Giọng văn, từ cấm, định dạng: theo `brand/brand-brain.md`.
 
 ## Cấu trúc
@@ -21,7 +21,7 @@ Mục tiêu: xây tệp người theo dõi chất lượng về AI Local/Cloud t
 ## Định dạng nháp (data/queue/pending/<id>.json)
 ```json
 {"id":"2026-11-06_am_01","date":"2026-11-06","slot":"07:30","type":"post|reply",
- "pillar":"tin_ai|thu_thuat|huong_dan|thao_luan|cau_hinh|case",
+ "pillar":"tin_ai|thu_thuat|huong_dan|thao_luan|cau_hinh|ban_hang|case",
  "caption":"...","image_prompt":"...","image_path":null,
  "sources":["https://..."],"risk":"low|medium|high","qa_notes":"...","status":"pending"}
 ```
