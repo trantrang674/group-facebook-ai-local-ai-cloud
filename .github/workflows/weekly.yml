@@ -8,8 +8,9 @@ name: Quy trình tuần
 # LƯU Ý: repo công khai nên nhật ký chạy ai cũng xem được. Các bước dưới đây chủ ý CHỈ in số lượng/trạng thái, không in nội dung.
 
 on:
-  schedule:
-    - cron: "0 3 * * 1"   # GitHub có thể trễ vài phút đến vài chục phút so với giờ hẹn
+  # Đã tắt chạy tự động (không dùng ANTHROPIC_API_KEY trả phí). Quy trình tuần chạy trên máy:
+  #   powershell -File scripts\run_daily.ps1 weekly   (hoặc nút "Chạy cả tuần" trên dashboard)
+  # Muốn bật lại: thêm   schedule: [{cron: "0 3 * * 1"}]
   workflow_dispatch:
     inputs:
       mode:

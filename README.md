@@ -44,7 +44,7 @@ Không đưa lên Supabase: .env, Brand Brain/FAQ, transcript, dữ liệu thô 
 
 ## Quy trình tự động trên GitHub Actions
 Workflow `.github/workflows/weekly.yml` ("Quy trình tuần"):
-- **Tự động 10:00 sáng thứ Hai (giờ Việt Nam):** thu thập dữ liệu thứ Hai-Chủ nhật tuần trước, chọn chủ đề, viết báo cáo, lập kế hoạch cho tuần bắt đầu hôm đó, đồng bộ lên Supabase. GitHub có thể trễ vài phút đến vài chục phút. Repo công khai không hoạt động 60 ngày thì GitHub tự tắt lịch chạy.
+- **Chạy tự động trên GitHub: ĐÃ TẮT** (để không tốn phí `ANTHROPIC_API_KEY`). Quy trình tuần chạy trên máy chính mỗi sáng thứ Hai: `powershell -File scripts\run_daily.ps1 weekly` hoặc nút "Chạy cả tuần" trên dashboard. Muốn bật lại: thêm `schedule` vào `.github/workflows/weekly.yml`.
 - **Chạy tay** (Actions -> Quy trình tuần -> Run workflow), chọn:
   - "Chạy đầy đủ quy trình tuần (tốn lượt API)": như trên; có thể nhập thứ Hai của tuần cần quét.
   - "Chỉ cập nhật giao diện (không tốn lượt API)": build lại `docs/index.html` từ `dashboard/index.html` rồi đưa lên Pages, không gọi API nào.
