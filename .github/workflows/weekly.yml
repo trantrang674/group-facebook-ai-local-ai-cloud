@@ -42,6 +42,15 @@ jobs:
       group: weekly-pipeline
       cancel-in-progress: false
     steps:
+      - name: Kiểm tra ANTHROPIC_API_KEY (dừng sớm để không tốn lượt API thu thập)
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::Chế độ đầy đủ cần secret ANTHROPIC_API_KEY. Không dùng key thì chạy trên máy: powershell -File scripts\\run_daily.ps1 weekly (hoặc nút 'Chạy cả tuần' trên dashboard)."
+            exit 1
+          fi
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
