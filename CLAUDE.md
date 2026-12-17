@@ -16,6 +16,7 @@ Mục tiêu: xây fanpage https://www.facebook.com/thanhnhantnc với tệp ngư
 - `data/topics/<ngày thứ Hai>.json` kho chủ đề của tuần (tối đa 20). `data/plans/<ngày thứ Hai>.json` lịch nội dung tuần. `data/transcripts/` transcript top 10 video/tuần.
 - `data/queue/{pending,approved,rejected,posted}/` hàng chờ duyệt, mỗi bài một file JSON.
 - `data/metrics/` số liệu fanpage, do `scripts/collect_metrics.py` tự lấy qua Meta Graph API mỗi sáng thứ Hai: `posts.json` (từng bài, có `draft_id` khi khớp với bài trong `data/queue/posted/`), `page_daily.json` (cấp page theo ngày), `_last_run.json` (lỗi, chỉ số không hỗ trợ). `reports/weekly|monthly/` báo cáo.
+- Ảnh carousel dựng ở project riêng `../tnc-carousel-studio/` (spec JSON → HTML → PNG, theo `image_prompt` của nháp). Xem `CLAUDE.md` bên đó.
 - `.claude/agents/` research, strategist, content, community, qa, analyst.
 - `.claude/commands/` `/weekly` (sáng thứ Hai: research, báo cáo, kế hoạch tuần), `/daily` (caption + prompt ảnh cho slot hôm nay), `/monthly`, `/reply`.
 

@@ -75,6 +75,15 @@ button.b.ok{background:var(--ok);border-color:var(--ok);color:#fff}button.b.ok:h
 button.b.no{color:var(--bad);border-color:var(--bad)}button.b.no:hover:not(:disabled){background:var(--bad);color:#fff}
 button.b.on{background:var(--navy);border-color:var(--navy);color:#fff}
 button.b.sm{font-size:.78rem;padding:3px 12px}
+/* cột Link bài đăng */
+.lkcell{text-align:center;white-space:nowrap}
+.lk-none{color:var(--mut);opacity:.6;letter-spacing:1px}
+.lk-add{font:inherit;font-size:.8rem;font-weight:600;cursor:pointer;color:#4338ca;background:var(--card);border:1px solid #d6d3f5;border-radius:999px;padding:5px 14px}
+.lk-add:hover{background:#eef0ff;border-color:#a5a0ee}
+.lk-view{display:inline-flex;align-items:center;gap:8px;background:#e3f8ee;border:1px solid #a9e4c8;border-radius:999px;padding:4px 8px 4px 14px;font-size:.8rem;font-weight:600}
+.lk-view a{color:#4338ca;text-decoration:none}.lk-view a:hover{text-decoration:underline}
+.lk-view button{border:0;background:none;cursor:pointer;color:var(--mut);font-size:.9rem;line-height:1;padding:2px 4px;border-radius:6px}
+.lk-view button:hover{color:var(--tx);background:rgba(0,0,0,.06)}
 pre{margin:0;white-space:pre-wrap;word-wrap:break-word;font:inherit}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .muted{color:var(--mut);font-size:.85rem}
@@ -390,17 +399,19 @@ function progressTable(){
   var content=d?[h("button",{class:"b sm",onclick:function(){openDraftModal(d.id,num)}},d._folder==="pending"||d._folder==="sent"?"Xem / Duyệt":"Xem"),
     h("button",{class:"b sm",style:"margin-left:6px",onclick:function(ev){copy(d.image_prompt||"",ev.target)}},"Prompt ảnh"),
     h("div",{class:"muted",style:"margin-top:4px"},[tag("Rủi ro: "+d.risk,d.risk==="low"?"t-ok":d.risk==="high"?"t-bad":"t-wn")," "+(d.caption||"").length+" ký tự"])]:h("span",{class:"muted"},"Chưa có");
-  var link=d?(d.post_url?h("div",{},[h("a",{href:d.post_url,target:"_blank",rel:"noopener noreferrer"},"Xem link ↗")," ",h("button",{class:"b sm",onclick:function(){var u=prompt("Link bài đăng (để trống để xóa):",d.post_url);if(u!==null)act(d.id,"edit",{post_url:u})}},"Sửa")]):
-     h("button",{class:"b sm pri",onclick:function(){var u=prompt("Dán link bài đã đăng (http:// hoặc https://):","");if(u)act(d.id,"edit",{post_url:u})}},"+ Thêm Link")):h("span",{class:"muted"},"—");
+  // Chỉ bài đã duyệt (approved/posted) mới hiện chỗ gắn link; bài chưa duyệt hiện "--"
+  var approved=d&&(d._folder==="approved"||d._folder==="posted");
+  var link=!approved?h("span",{class:"lk-none"},"--"):d.post_url?h("span",{class:"lk-view"},[h("a",{href:d.post_url,target:"_blank",rel:"noopener noreferrer"},"Xem link ↗"),h("button",{title:"Sửa link",onclick:function(){var u=prompt("Link bài đăng (để trống để xóa):",d.post_url);if(u!==null)act(d.id,"edit",{post_url:u})}},"✎")]):
+     h("button",{class:"lk-add",onclick:function(){var u=prompt("Dán link bài đã đăng (http:// hoặc https://):","");if(u)act(d.id,"edit",{post_url:u})}},"+ Thêm link");
   return h("tr",{class:isToday?"today":""},[
    h("td",{},h("span",{class:"tnum"},"#"+num)),
    h("td",{},h("div",{class:"dbadge"},[h("b",{},ddmmyyyy(r.date)),h("span",{},DOW[d2(r.date).getDay()]+" · "+r.time)])),
    h("td",{},[h("div",{class:"title",style:d?"cursor:pointer":"",onclick:d?function(){openDraftModal(d.id,num)}:null},title),h("div",{class:"row"},[pill(r.pillar),isToday?tag("HÔM NAY","t-ac"):null,s.trial?tag("thử"):null].concat(((t&&t.hw)||[]).map(function(x){return tag(x)})))]),
    h("td",{},[h("div",{class:"segs"},sg.segs.map(function(c){return h("div",{class:"seg "+c})})),h("div",{class:"segl"},["Soạn","QA","Duyệt","Sẵn sàng","Đăng"].map(function(x){return h("span",{},x)})),h("span",{class:"state "+sg.cls},sg.label)]),
-   h("td",{},content),h("td",{},link)])});
+   h("td",{},content),h("td",{class:"lkcell"},link)])});
  return h("div",{class:"card",style:"margin-top:18px"},[
   h("div",{class:"row",style:"justify-content:space-between;margin-bottom:10px"},[h("div",{class:"row"},[h("h3",{style:"margin:0;font-size:1.05rem;text-transform:uppercase;letter-spacing:.4px"},"Tiến độ từng bài"),tag(list.length+"/"+all.length,"t-ac")]),h("div",{class:"row"},[wsel,psel,q])]),
-  list.length?h("div",{class:"tbl"},h("table",{},[h("tr",{},["STT","Ngày đăng","Bài","Tiến độ","Nội dung","Link bài đăng"].map(function(x){return h("th",{},x)})),trs])):h("div",{class:"empty"},all.length?"Không có bài khớp bộ lọc.":"Chưa có kế hoạch. Chạy /weekly (sáng thứ Hai).")])}
+  list.length?h("div",{class:"tbl"},h("table",{},[h("tr",{},["STT","Ngày đăng","Bài","Tiến độ","Nội dung","Link bài đăng"].map(function(x,i){return h("th",i===5?{class:"lkcell"}:{},x)})),trs])):h("div",{class:"empty"},all.length?"Không có bài khớp bộ lọc.":"Chưa có kế hoạch. Chạy /weekly (sáng thứ Hai).")])}
 
 /* ---------- DUYỆT BÀI ---------- */
 function act(id,action,extra){return api("/api/draft",Object.assign({id:id,action:action},extra||{})).then(function(){return load()}).then(function(){if(draftModal)refreshDraftModal()}).catch(function(e){alert(e.message)})}
