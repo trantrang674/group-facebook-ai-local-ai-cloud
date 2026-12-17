@@ -3,6 +3,7 @@
   python scripts/telegram_bot.py poll        # chạy liên tục, nhận bấm nút / phản hồi sửa
   python scripts/telegram_bot.py notify "tin" # gửi một tin nhắn thường (kèm link dashboard)
   python scripts/telegram_bot.py notify-weekly  # gửi tin báo tuần theo mẫu (weekly-summary: chỉ in thử)
+  python scripts/telegram_bot.py ask-daily   # báo chủ đề hôm nay; trả lời "oke chạy daily đi" (trong ngày) để poll chạy run_daily.ps1 daily
 Nút: Duyệt -> approved, Bỏ -> rejected, Sửa -> bạn trả lời tin nhắn bằng yêu cầu sửa, lưu vào feedback.
 Đã đăng xong: gõ /posted <id> <link bài trên fanpage> để chuyển sang posted (link giúp khớp số liệu tự động).
 Chỉ chấp nhận chat có id trong TELEGRAM_CHAT_ID.
@@ -67,6 +68,89 @@ def weekly_summary():
     else:
         line2 = f"⚠️ Chưa có kế hoạch tuần {dm(new_monday)}"
     return f"{line1}\n{line2}"
+
+
+ASK = ROOT / "data" / ".daily_ask"      # ngày đã hỏi "chạy daily không" (YYYY-MM-DD)
+RAN = ROOT / "data" / ".daily_ran"      # ngày đã bấm chạy daily qua Telegram
+PILLAR_VI = {"tin_ai": "Tin AI", "thu_thuat": "Thủ thuật", "huong_dan": "Hướng dẫn", "thao_luan": "Thảo luận",
+             "cau_hinh": "Cấu hình", "ban_hang": "Bán hàng", "case": "Case"}
+
+
+def today_slots(day):
+    """Các slot của ngày `day` trong kế hoạch tuần (file mới nhất có ngày đó)."""
+    for plan in sorted((ROOT / "data" / "plans").glob("*.json"), reverse=True):
+        slots = [s for s in json.loads(plan.read_text(encoding="utf-8")).get("slots", []) if s.get("date") == day]
+        if slots:
+            return sorted(slots, key=lambda s: s.get("slot", ""))
+    return []
+
+
+def topic_title(ref):
+    """'data/topics/x.json#22' -> tiêu đề chủ đề thứ 22 (đánh số từ 1)."""
+    try:
+        path, _, n = (ref or "").partition("#")
+        return json.loads((ROOT / path).read_text(encoding="utf-8"))[int(n) - 1]["title"]
+    except Exception:
+        return None
+
+
+def ask_daily():
+    """Gửi tin báo chủ đề hôm nay, chờ người duyệt trả lời 'oke chạy daily đi'."""
+    from datetime import date
+    day = date.today().isoformat()
+    slots = today_slots(day)
+    if not slots:
+        call("sendMessage", chat_id=CHAT, text=f"📅 Hôm nay {day[8:10]}/{day[5:7]} chưa có chủ đề trong kế hoạch tuần (chưa chạy /weekly?).")
+        return
+    lines = []
+    for i, s in enumerate(slots, 1):
+        title = topic_title(s.get("topic_ref")) or s.get("angle", "")[:160]
+        lines.append(f"{i}. [{s.get('slot','')} · {PILLAR_VI.get(s.get('pillar'), s.get('pillar',''))} · {s.get('focus','')}] {title}")
+    text = (f"📅 Hôm nay {day[8:10]}/{day[5:7]} có {len(slots)} chủ đề:\n\n" + "\n\n".join(lines) +
+            "\n\n👉 Muốn soạn bài thì trả lời: oke chạy daily đi\n(Không trả lời thì hôm nay bỏ qua.)")
+    call("sendMessage", chat_id=CHAT, text=text[:4000])
+    ASK.write_text(day)
+
+
+def is_run_daily(text):
+    import unicodedata
+    t = unicodedata.normalize("NFD", text.lower()).replace("đ", "d")
+    t = "".join(c for c in t if unicodedata.category(c) != "Mn")
+    return "chay daily" in t
+
+
+def trigger_daily():
+    """Xử lý câu 'oke chạy daily đi': chỉ chạy nếu hôm nay đã hỏi và chưa chạy."""
+    import subprocess
+    from datetime import date
+    day = date.today().isoformat()
+    asked = ASK.read_text().strip() if ASK.exists() else ""
+    if asked != day:
+        return call("sendMessage", chat_id=CHAT, text="Hôm nay chưa có tin báo chủ đề nên không chạy. (Câu trả lời chỉ có hiệu lực trong ngày được hỏi.)")
+    # Hôm nay đã có nháp (soạn từ trước): gửi lại nháp thay vì chạy lại daily
+    existing = sorted(p for folder in ("pending", "sent", "approved") for p in (Q / folder).glob(f"{day}_*.json"))
+    if existing:
+        call("sendMessage", chat_id=CHAT, text=f"Hôm nay đã có {len(existing)} nháp, gửi lại bên dưới (không chạy lại daily).")
+        for p in existing:
+            d = json.loads(p.read_text(encoding="utf-8"))
+            if p.parent.name == "approved":
+                call("sendMessage", chat_id=CHAT, text=("✅ ĐÃ DUYỆT\n" + render(d))[:4000])
+            else:
+                kb = {"inline_keyboard": [[
+                    {"text": "Duyệt", "callback_data": f"ok:{d['id']}"},
+                    {"text": "Sửa", "callback_data": f"edit:{d['id']}"},
+                    {"text": "Bỏ", "callback_data": f"no:{d['id']}"}]]}
+                call("sendMessage", chat_id=CHAT, text=render(d), reply_markup=kb)
+                if p.parent.name == "pending":
+                    shutil.move(str(p), Q / "sent" / p.name)
+        return
+    if RAN.exists() and RAN.read_text().strip() == day:
+        return call("sendMessage", chat_id=CHAT, text="Hôm nay đã chạy daily rồi, đang chờ hoặc đã gửi nháp.")
+    RAN.write_text(day)
+    subprocess.Popen(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                      str(ROOT / "scripts" / "run_daily.ps1"), "daily"],
+                     cwd=str(ROOT), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    call("sendMessage", chat_id=CHAT, text="🚀 Đang chạy daily. Soạn xong nháp sẽ gửi về đây kèm nút Duyệt/Sửa/Bỏ (thường mất vài chục phút).")
 
 
 def call(method, **kw):
@@ -135,6 +219,8 @@ def poll():
         for u in updates:
             offset = u["update_id"] + 1
             OFFSET.write_text(str(offset))
+            print(time.strftime("%H:%M:%S"), "nhận", u["update_id"],
+                  (u.get("message") or {}).get("text") or (u.get("callback_query") or {}).get("data"))
             if "callback_query" in u:
                 cq = u["callback_query"]
                 if str(cq["message"]["chat"]["id"]) != CHAT:
@@ -172,6 +258,8 @@ def poll():
                         call("sendMessage", chat_id=CHAT, text=f"Đã ghi nhận đã đăng {id_}")
                     else:
                         call("sendMessage", chat_id=CHAT, text=f"Không thấy {id_} trong danh sách đã duyệt")
+                elif text and not text.startswith("/") and is_run_daily(text):
+                    trigger_daily()
                 elif text and not text.startswith("/"):
                     # Nhận tin thường làm phản hồi: ưu tiên tin được "reply", nếu không thì bài đang chờ phản hồi gần nhất.
                     rid = m.get("reply_to_message", {}).get("message_id")
@@ -191,7 +279,20 @@ if __name__ == "__main__":
     if cmd == "send":
         send()
     elif cmd == "poll":
-        poll()
+        # chạy nền (pythonw) không có cửa sổ: ghi mọi thứ vào logs/telegram_bot.log, lỗi thì ghi lại và nghe tiếp
+        import traceback
+        (ROOT / "logs").mkdir(exist_ok=True)
+        log = open(ROOT / "logs" / "telegram_bot.log", "a", encoding="utf-8", buffering=1)
+        sys.stdout = sys.stderr = log
+        while True:
+            try:
+                print(time.strftime("%Y-%m-%d %H:%M:%S"), "bắt đầu poll")
+                poll()
+            except Exception:
+                print(time.strftime("%Y-%m-%d %H:%M:%S"), "LỖI:\n" + traceback.format_exc())
+                time.sleep(5)
+    elif cmd == "ask-daily":
+        ask_daily()
     elif cmd == "weekly-summary":  # chỉ in ra, không gửi (để xem trước)
         sys.stdout.reconfigure(encoding="utf-8")
         print(weekly_summary() + DASHBOARD_FOOTER)

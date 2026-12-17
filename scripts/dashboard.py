@@ -45,6 +45,7 @@ def drafts():
             except Exception:  # noqa: BLE001
                 continue
             d["_folder"] = st
+            d["_mtime"] = datetime.fromtimestamp(f.stat().st_mtime).isoformat(timespec="seconds")  # giờ cập nhật, cho chuông thông báo
             out.append(d)
     return out
 
@@ -164,6 +165,7 @@ def draft_action(body):
         return {"error": "không thấy bài"}, 404
     d = rj(p)
     d.pop("_folder", None)
+    d.pop("_mtime", None)
     dest = {"approve": "approved", "reject": "rejected", "posted": "posted", "revert": "pending", "edit": st}.get(act)
     if not dest:
         return {"error": "hành động không hợp lệ"}, 400

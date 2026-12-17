@@ -21,9 +21,10 @@ Khi đánh dấu đã đăng, gửi kèm link bài (`/posted <id> <link>` trên 
 - **Sáng thứ Hai** (Task Scheduler 06:30, hoặc nút "Chạy cả tuần" trên dashboard): `powershell -File scripts\run_daily.ps1 weekly`
   thu thập TẤT CẢ nguồn cho tuần trước (thứ Hai -> Chủ nhật, giờ VN) vào `data/weekly/<ngày thứ Hai>/`, lấy transcript top 10 video, rồi `/weekly`:
   chọn chủ đề, báo cáo tuần, lập kế hoạch tuần mới.
-- **Hằng ngày** (07:00): `powershell -File scripts\run_daily.ps1 daily` viết caption và prompt ảnh cho slot hôm nay từ kế hoạch tuần (không gọi API tìm kiếm).
+- **Hằng ngày** (chỉ khi bạn trả lời "oke chạy daily đi" trên Telegram, xem dưới): `powershell -File scripts\run_daily.ps1 daily` viết caption và prompt ảnh cho slot hôm nay từ kế hoạch tuần (không gọi API tìm kiếm).
 - **Ngày 1 hằng tháng**: `... run_daily.ps1 monthly`.
-- Giữ một cửa sổ chạy `python scripts/telegram_bot.py poll` để nhận nút Duyệt/Sửa/Bỏ.
+- Bot `python scripts/telegram_bot.py poll` chạy nền tự động khi đăng nhập Windows (task "TNC - Bot Telegram nghe tra loi") để nhận nút Duyệt/Sửa/Bỏ.
+- 07:00 mỗi ngày task "TNC - Hoi chay daily (07h00)" chạy `telegram_bot.py ask-daily`: báo chủ đề hôm nay qua Telegram. Trả lời "oke chạy daily đi" trong ngày thì bot chạy `scripts/run_daily.ps1 daily`; không trả lời thì ngày đó bỏ qua.
 - Chạy bù một tuần cũ: `python scripts/collect_sources.py --week 2026-11-02` (Serper lọc tin theo 7 ngày gần nhất tính từ hôm nay nên có thể lệch).
 - Chi phí mỗi tuần: khoảng 15 credit Serper + tối đa 13 search SerpAPI (3 Trends + 10 transcript).
 
