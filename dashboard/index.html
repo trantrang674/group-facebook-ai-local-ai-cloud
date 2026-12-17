@@ -16,7 +16,8 @@
  --pt:#0b1226;--shadow:0 6px 20px rgba(0,0,0,.35);--hi:#182a57;--p-tin_ai:#6ea0ff;--p-thu_thuat:#b68bf0;--p-huong_dan:#4cc98a;--p-thao_luan:#f0a04b;--p-cau_hinh:#4fc3d0;--p-ban_hang:#f06595;--p-case:#97a2b0}}
 *{box-sizing:border-box}
 html,body{height:100%}
-body{margin:0;color:var(--tx);font:15px/1.55 var(--font);background:linear-gradient(135deg,var(--bg1),var(--bg2) 55%,var(--bg1));background-attachment:fixed}
+html{font-size:15px}
+body{margin:0;color:var(--tx);font:14px/1.55 var(--font);background:linear-gradient(135deg,var(--bg1),var(--bg2) 55%,var(--bg1));background-attachment:fixed}
 .app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh;overflow-x:clip}
 /* sidebar */
 .side{background:linear-gradient(180deg,var(--navy),var(--navy2));color:#fff;padding:16px 14px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
@@ -370,7 +371,7 @@ function progressTable(){
  var trs=list.map(function(r){
   var d=r.draft,s=r.slot||{},t=topicOf(s),sg=stage(r),title=(t&&t.title)||(s.angle?s.angle.slice(0,90):(d?d.caption.split("\n")[0].slice(0,90):"(chưa đặt tên)"));
   var isToday=r.date===td;
-  var num=all.indexOf(r)+1;
+  var num=list.indexOf(r)+1; // STT theo danh sách đang hiển thị (sau lọc tuần/trụ cột), luôn bắt đầu từ #1
   var content=d?[h("button",{class:"b sm",onclick:function(){openDraftModal(d.id,num)}},d._folder==="pending"||d._folder==="sent"?"Xem / Duyệt":"Xem"),
     h("button",{class:"b sm",style:"margin-left:6px",onclick:function(ev){copy(d.image_prompt||"",ev.target)}},"Prompt ảnh"),
     h("div",{class:"muted",style:"margin-top:4px"},[tag("Rủi ro: "+d.risk,d.risk==="low"?"t-ok":d.risk==="high"?"t-bad":"t-wn")," "+(d.caption||"").length+" ký tự"])]:h("span",{class:"muted"},"Chưa có");
