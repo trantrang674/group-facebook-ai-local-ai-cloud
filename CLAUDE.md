@@ -27,4 +27,5 @@ Mục tiêu: xây fanpage https://www.facebook.com/thanhnhantnc với tệp ngư
  "caption":"...","image_prompt":"...","image_path":null,
  "sources":["https://..."],"risk":"low|medium|high","qa_notes":"...","status":"pending"}
 ```
+Nháp bài đăng thêm `"data_points":[{"slide":1,"value":"24 GB","label":"VRAM để chạy bản Q4","source":"https://...","as_of":"2026-12"}]`: mọi số in trong ảnh, để QA và người duyệt đối chiếu (xem `brand/master-prompt-anh.md` mục 2b).
 Nháp trả lời comment thêm: `"comment_text"`, `"reply_options":["..",".."]`, `"category"`.
