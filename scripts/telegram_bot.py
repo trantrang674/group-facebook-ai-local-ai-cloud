@@ -136,11 +136,7 @@ def trigger_daily():
             if p.parent.name == "approved":
                 call("sendMessage", chat_id=CHAT, text=("✅ ĐÃ DUYỆT\n" + render(d))[:4000])
             else:
-                kb = {"inline_keyboard": [[
-                    {"text": "Duyệt", "callback_data": f"ok:{d['id']}"},
-                    {"text": "Sửa", "callback_data": f"edit:{d['id']}"},
-                    {"text": "Bỏ", "callback_data": f"no:{d['id']}"}]]}
-                call("sendMessage", chat_id=CHAT, text=render(d), reply_markup=kb)
+                call("sendMessage", chat_id=CHAT, text=render(d), reply_markup=keyboard(d))
                 if p.parent.name == "pending":
                     shutil.move(str(p), Q / "sent" / p.name)
         return
@@ -183,14 +179,31 @@ def render(d):
     return f"{head}\n\n{body}\n\nNguồn:\n{src}\nQA: {d.get('qa_notes','')}"[:4000]
 
 
+def keyboard(d):
+    """Bài có phương án B: 2 nút Duyệt A / Duyệt B (chọn caption, ảnh dựng theo bài đã chọn)."""
+    i = d["id"]
+    ok = ([{"text": "Duyệt A", "callback_data": f"okA:{i}"}, {"text": "Duyệt B", "callback_data": f"okB:{i}"}]
+          if d.get("caption_alt") else [{"text": "Duyệt", "callback_data": f"ok:{i}"}])
+    return {"inline_keyboard": [ok + [{"text": "Sửa", "callback_data": f"edit:{i}"},
+                                      {"text": "Bỏ", "callback_data": f"no:{i}"}]]}
+
+
+def approve_extra(id_, act):
+    """Ghi phương án đã chọn giống dashboard: chosen + final_caption."""
+    p = find(id_)
+    if not p:
+        return {}
+    d = json.loads(p.read_text(encoding="utf-8"))
+    chosen = "B" if act == "okB" and d.get("caption_alt") else "A"
+    return {"chosen": chosen, "final_caption": d["caption_alt"] if chosen == "B" else d.get("caption", "")}
+
+
 def send():
+    import expire_drafts  # không gửi bài của tuần đã qua: chuyển thẳng sang "Bỏ"
+    expire_drafts.expire()
     for f in sorted((Q / "pending").glob("*.json")):
         d = json.loads(f.read_text(encoding="utf-8"))
-        kb = {"inline_keyboard": [[
-            {"text": "Duyệt", "callback_data": f"ok:{d['id']}"},
-            {"text": "Sửa", "callback_data": f"edit:{d['id']}"},
-            {"text": "Bỏ", "callback_data": f"no:{d['id']}"}]]}
-        call("sendMessage", chat_id=CHAT, text=render(d), reply_markup=kb)
+        call("sendMessage", chat_id=CHAT, text=render(d), reply_markup=keyboard(d))
         shutil.move(str(f), Q / "sent" / f.name)  # tránh gửi lặp; trạng thái do callback cập nhật
         print("đã gửi", d["id"])
 
@@ -239,8 +252,11 @@ def poll():
                     continue
                 act, _, id_ = cq["data"].partition(":")
                 call("answerCallbackQuery", callback_query_id=cq["id"])
-                if act == "ok" and move(id_, "approved"):
-                    call("sendMessage", chat_id=CHAT, text=f"Đã duyệt {id_}. Sau khi đăng lên fanpage gõ /posted {id_} <link bài>")
+                if act in ("ok", "okA", "okB") and move(id_, "approved", approve_extra(id_, act)):
+                    import render_carousel
+                    chosen = "B" if act == "okB" else "A"
+                    call("sendMessage", chat_id=CHAT, text=f"Đã duyệt {id_} (phương án {chosen}). Sau khi đăng lên fanpage gõ /posted {id_} <link bài>")
+                    print("dựng ảnh:", render_carousel.start(id_))
                 elif act == "no" and move(id_, "rejected"):
                     call("sendMessage", chat_id=CHAT, text=f"Đã bỏ {id_}. Gõ lý do ở tin kế tiếp (giúp agent học).")
                     waiting = id_

@@ -108,6 +108,11 @@ def topics_all():
 
 
 def state():
+    try:  # hết tuần mà chưa duyệt thì bài mặc định là "Bỏ"
+        import expire_drafts
+        expire_drafts.expire()
+    except Exception as e:  # noqa: BLE001
+        print("expire_drafts lỗi:", e)
     topics_f, plan_f = latest("data/topics"), latest("data/plans")
     reports = []
     for kind in ("weekly", "monthly"):
@@ -198,6 +203,9 @@ def draft_action(body):
     wj(Q / dest / p.name, d)
     if Q / dest / p.name != p:
         p.unlink()
+    if act == "approve":  # duyệt xong: dựng ảnh carousel chạy nền theo image_prompt của bài
+        import render_carousel
+        print(f"dựng ảnh {id_}:", render_carousel.start(id_))
     return {"ok": True, "status": dest}, 200
 
 

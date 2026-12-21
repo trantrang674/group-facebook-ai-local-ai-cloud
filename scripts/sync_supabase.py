@@ -87,6 +87,9 @@ def pull(dry=False):
         wj(Q / r["folder"] / f"{r['id']}.json", d)
         if cur and cur[1] != Q / r["folder"] / f"{r['id']}.json":
             cur[1].unlink(missing_ok=True)
+        if r["folder"] == "approved" and (not cur or cur[0] != "approved"):  # nhân viên vừa duyệt: dựng ảnh chạy nền
+            import render_carousel
+            print("    dựng ảnh:", render_carousel.start(r["id"]))
         # xác nhận đã nhận: trả quyền sở hữu về 'local' (chỉ khi chưa bị sửa tiếp: lọc theo updated_at)
         ack = supa.rest("PATCH", "drafts", params={"id": f"eq.{r['id']}", "updated_at": f"eq.{r['updated_at']}"},
                         json={"edited": bool(r.get("edited"))}, hdr={"Prefer": "return=representation"}).json()
@@ -111,6 +114,10 @@ def push(dry=False):
         state = json.loads(STATE.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         pass
+    import expire_drafts  # hết tuần mà chưa duyệt thì bài mặc định là "Bỏ" (chạy sau pull để không bỏ bài nhân viên vừa duyệt)
+    gone = expire_drafts.expire(dry)
+    if gone:
+        print(f"tự bỏ {len(gone)} bài quá tuần chưa duyệt")
     remote = {r["id"]: r for r in supa.rest("GET", "drafts", params={"select": "id,updated_by"}).json()}
     local = local_drafts()
     rows, skipped = [], 0
