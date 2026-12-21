@@ -154,8 +154,20 @@ def trigger_daily():
 
 
 def call(method, **kw):
-    r = requests.post(f"{API}/{method}", json=kw, timeout=40)
-    r.raise_for_status()
+    # mạng tới api.telegram.org hay chập chờn: thử lại vài lần trước khi báo lỗi
+    # (getUpdates không thử lại: vòng poll đã tự lặp)
+    tries = 1 if method == "getUpdates" else 4
+    for i in range(tries):
+        try:
+            r = requests.post(f"{API}/{method}", json=kw, timeout=40)
+            if r.status_code < 500 and r.status_code != 429:
+                break
+        except requests.RequestException:
+            if i == tries - 1:
+                raise
+        time.sleep(5 * (i + 1))
+    if not r.ok:
+        raise RuntimeError(f"Telegram {method} lỗi {r.status_code}: {r.text[:300]}")
     return r.json()["result"]
 
 
